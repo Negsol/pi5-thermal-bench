@@ -2,7 +2,7 @@
 
 A zero-dependency, single-file HTML5 dashboard for monitoring Raspberry Pi 5 thermal telemetry and running configurable CPU/RAM stress tests on Ubuntu ARM64.
 
-**[Live Demo (GitHub Pages)](https://<your-username>.github.io/<repo-name>/)** *(Simulated Mode & CSV analysis)*
+**[Live Demo (GitHub Pages)](https://Negsol.github.io/pi5-thermal-bench/)** *(Simulated Mode & CSV analysis)*
 
 ---
 
@@ -27,7 +27,7 @@ A zero-dependency, single-file HTML5 dashboard for monitoring Raspberry Pi 5 the
 ## Quick Start
 
 ### Option 1: Try it online (Simulated Mode & CSV Viewer)
-Open the [GitHub Pages link](https://<your-username>.github.io/<repo-name>/) in your browser to test the UI, run browser-based simulation curves, or analyze exported CSV files.
+Open the [GitHub Pages link](https://Negsol.github.io/pi5-thermal-bench/) in your browser to test the UI, run browser-based simulation curves, or analyze exported CSV files.
 
 ### Option 2: Live Raspberry Pi 5 Monitoring (Local / LAN)
 > **Important:** Because GitHub Pages is served over `https://`, browsers typically block requests to plain `http://` LAN endpoints as Mixed Content. For live Pi 5 hardware telemetry, download `index.html` and open it directly from your computer (`file://`).
