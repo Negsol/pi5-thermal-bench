@@ -1,0 +1,4176 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pi5 Thermal &amp; Stress Bench — Ubuntu Telemetry Dashboard</title>
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & THEME SYSTEM (Dark Grafana Default + High-Contrast Light)
+       100% Zero-Dependency Offline CSS
+       ===================================================================== */
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: "JetBrains Mono", "Fira Code", "Ubuntu Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      /* Dark Telemetry Theme */
+      --bg-app: #0b0f17;
+      --bg-surface: #121826;
+      --bg-surface-2: #182133;
+      --bg-surface-hover: #1e2940;
+      --bg-input: #0e1420;
+      --border: #233047;
+      --border-strong: #314261;
+
+      --text-primary: #edf2f7;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      /* Telemetry Accents */
+      --accent-cyan: #06b6d4;
+      --accent-cyan-soft: rgba(6, 182, 212, 0.14);
+      --accent-amber: #f59e0b;
+      --accent-amber-soft: rgba(245, 158, 11, 0.15);
+      --accent-red: #ef4444;
+      --accent-red-soft: rgba(239, 68, 68, 0.16);
+      --accent-emerald: #10b981;
+      --accent-emerald-soft: rgba(16, 185, 129, 0.14);
+      --accent-violet: #8b5cf6;
+      --accent-violet-soft: rgba(139, 92, 246, 0.15);
+      --accent-blue: #3b82f6;
+
+      --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.35);
+      --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.55);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --chart-grid: rgba(148, 163, 184, 0.12);
+      --chart-text: #94a3b8;
+      --tooltip-bg: rgba(15, 23, 42, 0.94);
+    }
+
+    [data-theme="light"] {
+      --bg-app: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-surface-2: #f8fafc;
+      --bg-surface-hover: #eef2f7;
+      --bg-input: #f8fafc;
+      --border: #d8e1ec;
+      --border-strong: #b8c7da;
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --accent-cyan: #0891b2;
+      --accent-cyan-soft: rgba(8, 145, 178, 0.12);
+      --accent-amber: #d97706;
+      --accent-amber-soft: rgba(217, 119, 6, 0.13);
+      --accent-red: #dc2626;
+      --accent-red-soft: rgba(220, 38, 38, 0.12);
+      --accent-emerald: #059669;
+      --accent-emerald-soft: rgba(5, 150, 105, 0.12);
+      --accent-violet: #7c3aed;
+      --accent-violet-soft: rgba(124, 58, 237, 0.12);
+      --accent-blue: #2563eb;
+
+      --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.06);
+      --shadow-float: 0 12px 28px rgba(15, 23, 42, 0.16);
+      --chart-grid: rgba(15, 23, 42, 0.09);
+      --chart-text: #475569;
+      --tooltip-bg: rgba(255, 255, 255, 0.96);
+    }
+
+    /* =====================================================================
+       BASE RESET & TYPOGRAPHY
+       ===================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-app); }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+    /* =====================================================================
+       TOP NAVIGATION HEADER
+       ===================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 10px 20px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 220px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #c51a4a 0%, #7c3aed 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(197, 26, 74, 0.35);
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 1px;
+    }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+    }
+
+    .nav-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.15s ease;
+    }
+
+    .nav-tab:hover {
+      color: var(--text-primary);
+      background: var(--bg-surface-hover);
+    }
+
+    .nav-tab.active {
+      background: var(--bg-surface);
+      color: var(--accent-cyan);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Topbar Right Controls */
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Connection Status Pill */
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg-surface-2);
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+
+    .status-pill:hover { border-color: var(--border-strong); }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-amber);
+    }
+
+    .status-pill.live .status-dot {
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px var(--accent-emerald);
+      animation: pulseDot 2s infinite;
+    }
+
+    .status-pill.sim .status-dot { background: var(--accent-amber); }
+    .status-pill.imported .status-dot { background: var(--accent-violet); }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(0.88); }
+    }
+
+    /* =====================================================================
+       BUTTONS
+       ===================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      min-height: 34px;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-surface-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent-emerald);
+      border-color: var(--accent-emerald);
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+      background: var(--accent-emerald);
+      border-color: var(--accent-emerald);
+    }
+
+    .btn-warn {
+      background: var(--accent-amber);
+      border-color: var(--accent-amber);
+      color: #0b0f17;
+    }
+    .btn-warn:hover:not(:disabled) {
+      filter: brightness(1.08);
+      background: var(--accent-amber);
+    }
+
+    .btn-danger {
+      background: var(--accent-red);
+      border-color: var(--accent-red);
+      color: #ffffff;
+    }
+    .btn-danger:hover:not(:disabled) {
+      filter: brightness(1.08);
+      background: var(--accent-red);
+    }
+
+    .btn-cyan {
+      background: var(--accent-cyan);
+      border-color: var(--accent-cyan);
+      color: #0b0f17;
+    }
+    .btn-cyan:hover:not(:disabled) {
+      filter: brightness(1.08);
+      background: var(--accent-cyan);
+    }
+
+    .btn-icon {
+      padding: 7px 9px;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 12px;
+      min-height: 28px;
+    }
+
+    /* =====================================================================
+       BANNERS (Thermal Warning / Imported CSV)
+       ===================================================================== */
+    .banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 20px;
+      font-size: 13px;
+      font-weight: 600;
+      border-bottom: 1px solid transparent;
+    }
+
+    .banner.visible { display: flex; }
+
+    .banner-thermal {
+      background: var(--accent-red-soft);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: var(--accent-red);
+    }
+
+    .banner-import {
+      background: var(--accent-violet-soft);
+      border-color: rgba(139, 92, 246, 0.4);
+      color: var(--text-primary);
+    }
+
+    /* =====================================================================
+       MAIN CONTAINER & VIEWS
+       ===================================================================== */
+    .main-wrap {
+      max-width: 1920px;
+      margin: 0 auto;
+      padding: 16px 20px 24px;
+    }
+
+    .tab-view { display: none; }
+    .tab-view.active { display: block; }
+
+    /* =====================================================================
+       KPI RIBBON (5 Cards Optimized for Full HD)
+       ===================================================================== */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 118px;
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--kpi-accent, var(--accent-cyan));
+    }
+
+    .kpi-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    .kpi-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .kpi-badge.ok { background: var(--accent-emerald-soft); color: var(--accent-emerald); border-color: transparent; }
+    .kpi-badge.warn { background: var(--accent-amber-soft); color: var(--accent-amber); border-color: transparent; }
+    .kpi-badge.crit { background: var(--accent-red-soft); color: var(--accent-red); border-color: transparent; }
+
+    .kpi-main {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin: 2px 0 8px;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+
+    .kpi-unit {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .kpi-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      border-top: 1px solid var(--border);
+      padding-top: 7px;
+    }
+
+    .kpi-meta strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* =====================================================================
+       DASHBOARD MAIN SPLIT (68% Chart / 32% Control & Telemetry Sidebar)
+       ===================================================================== */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 410px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-surface-2);
+    }
+
+    .panel-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-body {
+      padding: 16px;
+    }
+
+    /* =====================================================================
+       CHART AREA
+       ===================================================================== */
+    .chart-toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .seg-btn.active {
+      background: var(--bg-surface);
+      color: var(--accent-cyan);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 10px 16px 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .legend-item.muted { opacity: 0.4; }
+
+    .legend-swatch {
+      width: 12px;
+      height: 3px;
+      border-radius: 2px;
+    }
+
+    .legend-swatch.dashed {
+      background: transparent !important;
+      border-top: 2px dashed;
+    }
+
+    .chart-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 460px;
+      padding: 10px 14px 14px;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    canvas#telemetryChart {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      display: none;
+      z-index: 20;
+      min-width: 215px;
+      background: var(--tooltip-bg);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      box-shadow: var(--shadow-float);
+      font-size: 12px;
+      backdrop-filter: blur(8px);
+    }
+
+    .tt-head {
+      font-weight: 700;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .tt-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 3px 0;
+    }
+
+    .tt-key {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-secondary);
+    }
+
+    .tt-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    /* =====================================================================
+       BOTTOM MINI-STRIP UNDER CHART (Per-Core Bars + Event Log)
+       ===================================================================== */
+    .sub-strip-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .core-bars {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px 14px;
+    }
+
+    .core-row-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      margin-bottom: 4px;
+      color: var(--text-secondary);
+    }
+
+    .progress-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-blue));
+      transition: width 0.25s ease;
+    }
+
+    .event-log {
+      max-height: 124px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+    }
+
+    .event-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: var(--bg-surface-2);
+      border-left: 3px solid var(--accent-cyan);
+    }
+
+    .event-item.warn { border-left-color: var(--accent-amber); }
+    .event-item.crit { border-left-color: var(--accent-red); }
+    .event-item.ok { border-left-color: var(--accent-emerald); }
+
+    .event-time {
+      color: var(--text-muted);
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       SIDEBAR CONTROLS (Stress Control & Telemetry)
+       ===================================================================== */
+    .sidebar-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .control-group {
+      margin-bottom: 13px;
+    }
+
+    .control-group:last-child { margin-bottom: 0; }
+
+    .control-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .control-val {
+      color: var(--accent-cyan);
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent-cyan);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    select, input[type="text"], input[type="number"] {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    select:focus, input[type="text"]:focus, input[type="number"]:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    .duration-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .pill-opt {
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 4px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .pill-opt.active {
+      background: var(--accent-cyan-soft);
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    .toggle-row:last-child { margin-bottom: 0; }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 38px;
+      height: 21px;
+      flex-shrink: 0;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: var(--border-strong);
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+
+    .slider::before {
+      position: absolute;
+      content: "";
+      height: 15px;
+      width: 15px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+
+    .switch input:checked + .slider { background-color: var(--accent-cyan); }
+    .switch input:checked + .slider::before { transform: translateX(17px); }
+
+    .stat-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .stat-mini-box {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+
+    .stat-mini-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-mini-val {
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    /* =====================================================================
+       DATA SERIES TABLE & CSV DROPZONE
+       ===================================================================== */
+    .table-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .table-filters {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    table.data-table th {
+      text-align: left;
+      padding: 10px 12px;
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    table.data-table th:hover { color: var(--text-primary); }
+
+    table.data-table td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.data-table tbody tr:hover { background: var(--bg-surface-hover); }
+    table.data-table tbody tr.peak-row { background: var(--accent-red-soft); }
+
+    .state-chip {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .state-RUNNING { background: var(--accent-emerald-soft); color: var(--accent-emerald); }
+    .state-IDLE { background: var(--bg-surface-2); color: var(--text-secondary); }
+    .state-PAUSED { background: var(--accent-amber-soft); color: var(--accent-amber); }
+    .state-THERMAL_PAUSE { background: var(--accent-red-soft); color: var(--accent-red); }
+    .state-THROTTLED { background: var(--accent-amber-soft); color: var(--accent-amber); }
+
+    .pagination-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      text-align: center;
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+
+    .dropzone.dragover {
+      border-color: var(--accent-cyan);
+      background: var(--accent-cyan-soft);
+      color: var(--text-primary);
+    }
+
+    /* =====================================================================
+       SETTINGS GRID (2 Columns for Full HD)
+       ===================================================================== */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .help-hint {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* =====================================================================
+       HELP & PYTHON BACKEND GUIDE
+       ===================================================================== */
+    .help-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .help-mode-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .help-mode-bar .seg-btn {
+      padding: 6px 12px;
+      font-size: 12.5px;
+    }
+
+    .help-mode-pane {
+      display: none;
+    }
+
+    .help-mode-pane.active {
+      display: block;
+    }
+
+    .callout-box {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      margin: 12px 0 14px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+
+    .callout-info {
+      background: var(--accent-cyan-soft);
+      border-color: rgba(6, 182, 212, 0.35);
+      color: var(--text-primary);
+    }
+
+    .callout-warn {
+      background: var(--accent-amber-soft);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: var(--text-primary);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .callout-warn .callout-title {
+      color: var(--accent-amber);
+    }
+
+    .callout-info .callout-title {
+      color: var(--accent-cyan);
+    }
+
+    .code-row-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .code-box {
+      position: relative;
+      background: #0a0e17;
+      color: #e2e8f0;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      overflow-x: auto;
+      margin: 8px 0 14px;
+      white-space: pre;
+    }
+
+    .code-box.oneliner {
+      white-space: pre-wrap;
+      word-break: break-all;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+
+    .quick-ip-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent-cyan-soft);
+      color: var(--accent-cyan);
+      font-weight: 800;
+      font-size: 12px;
+      margin-right: 6px;
+      flex-shrink: 0;
+    }
+
+    .help-section-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 16px 0 6px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .help-section-title:first-child { margin-top: 0; }
+
+    .help-list {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin: 6px 0 12px;
+    }
+
+    .ref-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      margin-top: 8px;
+    }
+
+    .ref-table th, .ref-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .ref-table th {
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      text-transform: uppercase;
+    }
+
+    /* =====================================================================
+       TOAST NOTIFICATIONS & MODAL
+       ===================================================================== */
+    .toast-stack {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 400px;
+    }
+
+    .toast {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--accent-cyan);
+      color: var(--text-primary);
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-float);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      animation: toastIn 0.2s ease;
+    }
+
+    .toast.ok { border-left-color: var(--accent-emerald); }
+    .toast.warn { border-left-color: var(--accent-amber); }
+    .toast.crit { border-left-color: var(--accent-red); }
+
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =====================================================================
+       RESPONSIVE BREAKPOINTS
+       ===================================================================== */
+    @media (max-width: 1400px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .dashboard-grid { grid-template-columns: minmax(0, 1fr) 360px; }
+    }
+
+    @media (max-width: 1100px) {
+      .dashboard-grid, .help-grid, .settings-grid, .sub-strip-grid {
+        grid-template-columns: 1fr;
+      }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 640px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .topbar { padding: 10px 12px; }
+      .main-wrap { padding: 12px; }
+      .chart-canvas-wrap { height: 320px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===================================================================
+       TOP NAVIGATION & PRIMARY CONTROLS
+       =================================================================== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+          <rect x="9" y="9" width="6" height="6"></rect>
+          <line x1="9" y1="1" x2="9" y2="4"></line>
+          <line x1="15" y1="1" x2="15" y2="4"></line>
+          <line x1="9" y1="20" x2="9" y2="23"></line>
+          <line x1="15" y1="20" x2="15" y2="23"></line>
+          <line x1="20" y1="9" x2="23" y2="9"></line>
+          <line x1="20" y1="14" x2="23" y2="14"></line>
+          <line x1="1" y1="9" x2="4" y2="9"></line>
+          <line x1="1" y1="14" x2="4" y2="14"></line>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Pi5 Thermal &amp; Stress Bench</div>
+        <div class="brand-sub">
+          <span>Ubuntu ARM64 Telemetry</span>
+          <span>&bull;</span>
+          <span id="headerHwCores" class="mono">4 Cores</span>
+        </div>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab active" data-tab="dashboard" role="tab" aria-selected="true">Dashboard</button>
+      <button class="nav-tab" data-tab="dataseries" role="tab" aria-selected="false">Data Series <span id="tabCountBadge" class="mono" style="font-size:11px;opacity:0.75;">(0)</span></button>
+      <button class="nav-tab" data-tab="settings" role="tab" aria-selected="false">Settings</button>
+      <button class="nav-tab" data-tab="help" role="tab" aria-selected="false">Pi 5 Setup &amp; Help</button>
+    </nav>
+
+    <div class="topbar-controls">
+      <button id="connPill" class="status-pill sim" title="Click to test/connect Pi 5 Python Telemetry">
+        <span class="status-dot"></span>
+        <span id="connPillText">Simulated Mode</span>
+      </button>
+
+      <button id="btnStart" class="btn btn-primary" title="Start Stress Test &amp; Recording">&#9654; Start</button>
+      <button id="btnPause" class="btn btn-warn" disabled title="Pause / Resume Stress">&#10074;&#10074; Pause</button>
+      <button id="btnStop" class="btn btn-danger" disabled title="Stop Stress Test">&#9632; Stop</button>
+      <button id="btnReset" class="btn" title="Clear Recorded Session Data">Reset</button>
+
+      <button id="btnExportCsv" class="btn" title="Export Recorded Data to CSV">&#8681; CSV</button>
+      <button id="btnImportCsvTop" class="btn" title="Import CSV Session">&#8679; Import</button>
+      <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none;" />
+
+      <button id="btnThemeToggle" class="btn btn-icon" title="Toggle Dark / Light Theme" aria-label="Toggle Theme">&#9788;</button>
+    </div>
+  </header>
+
+  <!-- Thermal Safety Cutoff Banner -->
+  <div id="thermalBanner" class="banner banner-thermal" role="alert">
+    <div id="thermalBannerText">THERMAL SAFETY CUTOFF TRIGGERED: CPU stress paused to protect Raspberry Pi 5.</div>
+    <button id="btnResumeOverride" class="btn btn-sm btn-danger">Force Resume</button>
+  </div>
+
+  <!-- Imported CSV Session Banner -->
+  <div id="importBanner" class="banner banner-import">
+    <div id="importBannerText">Viewing Imported CSV Session</div>
+    <button id="btnReturnLive" class="btn btn-sm btn-cyan">Return to Live Mode</button>
+  </div>
+
+  <!-- ===================================================================
+       MAIN WORKSPACE
+       =================================================================== -->
+  <main class="main-wrap">
+
+    <!-- =================================================================
+         TAB 1: DASHBOARD
+         ================================================================= -->
+    <section id="tab-dashboard" class="tab-view active">
+
+      <!-- KPI Ribbon -->
+      <div class="kpi-grid">
+        <!-- KPI 1: SoC Temperature -->
+        <div class="kpi-card" style="--kpi-accent: var(--accent-amber);">
+          <div class="kpi-header">
+            <span class="kpi-label">SoC Temperature</span>
+            <span id="kpiTempBadge" class="kpi-badge ok">NOMINAL</span>
+          </div>
+          <div class="kpi-main">
+            <span id="kpiTempCur" class="kpi-value mono">--.-</span>
+            <span class="kpi-unit">&deg;C</span>
+          </div>
+          <div class="kpi-meta">
+            <span>Peak: <strong id="kpiTempPeak" class="mono">--.-&deg;C</strong></span>
+            <span>Avg: <strong id="kpiTempAvg" class="mono">--.-&deg;C</strong></span>
+            <span>Margin: <strong id="kpiTempMargin" class="mono">--&deg;C</strong></span>
+          </div>
+        </div>
+
+        <!-- KPI 2: CPU Usage -->
+        <div class="kpi-card" style="--kpi-accent: var(--accent-cyan);">
+          <div class="kpi-header">
+            <span class="kpi-label">CPU Utilization</span>
+            <span id="kpiCpuBadge" class="kpi-badge">IDLE</span>
+          </div>
+          <div class="kpi-main">
+            <span id="kpiCpuCur" class="kpi-value mono">--.-</span>
+            <span class="kpi-unit">%</span>
+          </div>
+          <div class="kpi-meta">
+            <span>Avg: <strong id="kpiCpuAvg" class="mono">--.-%</strong></span>
+            <span>Target: <strong id="kpiCpuTarget" class="mono">0%</strong></span>
+            <span>Workers: <strong id="kpiWorkersActive" class="mono">0/4</strong></span>
+          </div>
+        </div>
+
+        <!-- KPI 3: Clock & Throttling -->
+        <div class="kpi-card" style="--kpi-accent: var(--accent-emerald);">
+          <div class="kpi-header">
+            <span class="kpi-label">CPU Clock &amp; Throttle</span>
+            <span id="kpiClockBadge" class="kpi-badge ok">2400 MHz MAX</span>
+          </div>
+          <div class="kpi-main">
+            <span id="kpiFreqCur" class="kpi-value mono">----</span>
+            <span class="kpi-unit">MHz</span>
+          </div>
+          <div class="kpi-meta">
+            <span>Min: <strong id="kpiFreqMin" class="mono">----</strong></span>
+            <span>&ge;80&deg;C: <strong id="kpiThrottleTime" class="mono">00:00</strong></span>
+            <span>Events: <strong id="kpiThrottleCount" class="mono">0</strong></span>
+          </div>
+        </div>
+
+        <!-- KPI 4: Memory & Load -->
+        <div class="kpi-card" style="--kpi-accent: var(--accent-violet);">
+          <div class="kpi-header">
+            <span class="kpi-label">Memory &amp; Load Avg</span>
+            <span id="kpiRamBadge" class="kpi-badge">RAM STRESS: 0 MB</span>
+          </div>
+          <div class="kpi-main">
+            <span id="kpiRamCur" class="kpi-value mono">--.-</span>
+            <span class="kpi-unit">%</span>
+          </div>
+          <div class="kpi-meta">
+            <span>Load 1m: <strong id="kpiLoad1m" class="mono">0.00</strong></span>
+            <span>Stress Alloc: <strong id="kpiRamStress" class="mono">0 MB</strong></span>
+          </div>
+        </div>
+
+        <!-- KPI 5: Session Progress -->
+        <div class="kpi-card" style="--kpi-accent: var(--accent-blue);">
+          <div class="kpi-header">
+            <span class="kpi-label">Session Progress</span>
+            <span id="kpiStateBadge" class="kpi-badge">READY</span>
+          </div>
+          <div class="kpi-main">
+            <span id="kpiElapsed" class="kpi-value mono">00:00:00</span>
+          </div>
+          <div class="kpi-meta">
+            <span>Rem: <strong id="kpiRemaining" class="mono">--:--:--</strong></span>
+            <span>Pts: <strong id="kpiPoints" class="mono">0</strong></span>
+            <span>Rate: <strong id="kpiSampleRate" class="mono">1s</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Split: Chart Left + Controls Sidebar Right -->
+      <div class="dashboard-grid">
+        <!-- Left Column: Live Multi-Axis Chart + Sub-Strip -->
+        <div>
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">
+                <span>Live Thermal &amp; CPU Telemetry</span>
+                <span id="chartZoomIndicator" class="kpi-badge" style="display:none;">ZOOMED</span>
+              </div>
+              <div class="chart-toolbar">
+                <div class="seg-group" id="windowSelector">
+                  <button class="seg-btn" data-win="300">5m</button>
+                  <button class="seg-btn" data-win="900">15m</button>
+                  <button class="seg-btn" data-win="3600">1h</button>
+                  <button class="seg-btn active" data-win="0">Full</button>
+                </div>
+                <button id="btnResetZoom" class="btn btn-sm" title="Reset Pan/Zoom">Reset Zoom</button>
+              </div>
+            </div>
+
+            <div class="legend-row">
+              <label class="legend-item" data-series="temp">
+                <span class="legend-swatch" style="background: var(--accent-amber);"></span>
+                <span>Temp (&deg;C)</span>
+              </label>
+              <label class="legend-item" data-series="cpu">
+                <span class="legend-swatch" style="background: var(--accent-cyan);"></span>
+                <span>CPU Usage (%)</span>
+              </label>
+              <label class="legend-item" data-series="freq">
+                <span class="legend-swatch" style="background: var(--accent-emerald);"></span>
+                <span>Clock (MHz)</span>
+              </label>
+              <label class="legend-item" data-series="target">
+                <span class="legend-swatch dashed" style="border-color: var(--accent-violet);"></span>
+                <span>Target Load (%)</span>
+              </label>
+              <span style="margin-left:auto; font-size:11px; color:var(--text-muted);">
+                Scroll to zoom &bull; Drag to pan &bull; Dashed lines: 80&deg;C Soft / 85&deg;C Hard
+              </span>
+            </div>
+
+            <div class="chart-canvas-wrap" id="chartWrap">
+              <canvas id="telemetryChart"></canvas>
+              <div id="chartTooltip" class="chart-tooltip"></div>
+            </div>
+          </div>
+
+          <!-- Bottom Sub-Strip: Per-Core Bars + Event Feed -->
+          <div class="sub-strip-grid">
+            <div class="panel">
+              <div class="panel-header">
+                <div class="panel-title">Per-Core Utilization (Cortex-A76)</div>
+                <span id="coreSourceTag" class="kpi-badge">SIM</span>
+              </div>
+              <div class="panel-body">
+                <div class="core-bars" id="coreBarsContainer">
+                  <!-- Populated dynamically -->
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div class="panel-title">Session Event &amp; Thermal Log</div>
+                <button id="btnClearLog" class="btn btn-sm">Clear</button>
+              </div>
+              <div class="panel-body" style="padding: 10px 14px;">
+                <div class="event-log" id="eventLogList">
+                  <!-- Populated dynamically -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Sidebar: Stress Controls & Live Telemetry Bridge -->
+        <aside class="sidebar-stack">
+          <!-- Stress Profile Quick Controls -->
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">Stress Engine Controls</div>
+              <span id="profileBadge" class="kpi-badge">SUSTAINED</span>
+            </div>
+            <div class="panel-body">
+              <div class="control-group">
+                <div class="control-label-row">
+                  <span>Stress Profile</span>
+                </div>
+                <select id="dashProfile">
+                  <option value="sustained">Sustained (Constant Load)</option>
+                  <option value="stepped">Stepped Ramp-Up (25 &rarr; 50 &rarr; 75 &rarr; 100%)</option>
+                  <option value="wave">Thermal Wave (20% &harr; 100% / 5m Cycle)</option>
+                  <option value="burst">Burst / Spike (80% Base + 100% Spikes)</option>
+                </select>
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <span>CPU Worker Threads</span>
+                  <span id="dashThreadsVal" class="control-val mono">4 Threads</span>
+                </div>
+                <input type="range" id="dashThreads" min="1" max="8" step="1" value="4" />
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <span>Target CPU Load</span>
+                  <span id="dashLoadVal" class="control-val mono">100%</span>
+                </div>
+                <input type="range" id="dashLoad" min="10" max="100" step="5" value="100" />
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <span>RAM Stress Allocation</span>
+                  <span id="dashRamVal" class="control-val mono">0 MB</span>
+                </div>
+                <input type="range" id="dashRam" min="0" max="2048" step="128" value="0" />
+              </div>
+
+              <div class="control-group">
+                <div class="control-label-row">
+                  <span>Test Duration</span>
+                  <span id="dashDurationVal" class="control-val mono">2h 00m</span>
+                </div>
+                <div class="duration-pills" id="durationPills">
+                  <button class="pill-opt" data-min="15">15m</button>
+                  <button class="pill-opt" data-min="60">1 hr</button>
+                  <button class="pill-opt active" data-min="120">2 hr</button>
+                  <button class="pill-opt" data-min="240">4 hr</button>
+                  <button class="pill-opt" data-min="480">8 hr</button>
+                  <button class="pill-opt" data-min="0">&infin; Cont.</button>
+                </div>
+              </div>
+
+              <div class="toggle-row">
+                <div>
+                  <div style="font-weight:600; font-size:12.5px;">Thermal Auto-Pause Cutoff</div>
+                  <div style="font-size:11px; color:var(--text-muted);">
+                    Pause at <span id="dashCutoffDisp" class="mono">82&deg;C</span>, resume at <span id="dashResumeDisp" class="mono">72&deg;C</span>
+                  </div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="dashCutoffToggle" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Telemetry Connection Card -->
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">Pi 5 Hardware Telemetry Bridge</div>
+              <button id="btnQuickConnect" class="btn btn-sm btn-cyan">Connect</button>
+            </div>
+            <div class="panel-body">
+              <div class="control-group">
+                <div class="control-label-row">
+                  <span>Python Telemetry Endpoint</span>
+                  <span id="bridgeLatency" class="mono" style="font-size:11px; color:var(--text-muted);">-- ms</span>
+                </div>
+                <input type="text" id="dashBridgeUrl" class="mono" value="http://127.0.0.1:8765/metrics" />
+              </div>
+
+              <div class="stat-mini-grid" style="margin-top: 10px;">
+                <div class="stat-mini-box">
+                  <div class="stat-mini-label">Data Source</div>
+                  <div id="sideSourceVal" class="stat-mini-val mono" style="color:var(--accent-amber);">SIMULATED</div>
+                </div>
+                <div class="stat-mini-box">
+                  <div class="stat-mini-label">Sim Cooling Model</div>
+                  <div id="sideCoolingVal" class="stat-mini-val">Active Cooler</div>
+                </div>
+              </div>
+
+              <div style="margin-top: 10px; font-size: 11.5px; color: var(--text-secondary);">
+                Need live <span class="mono">/sys/class/thermal</span> readings (local or over LAN)? Open the
+                <a href="#" id="linkToHelp" style="color:var(--accent-cyan); font-weight:600; text-decoration:none;">Pi 5 Setup &amp; Help</a>
+                tab to launch the zero-dependency Python 3 bridge.
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         TAB 2: DATA SERIES & CSV IMPORT/EXPORT
+         ================================================================= -->
+    <section id="tab-dataseries" class="tab-view">
+      <div class="dropzone" id="csvDropzone">
+        <strong>Drag &amp; Drop a previously saved CSV file here</strong> or click to browse &mdash; restores curves, KPIs, and full data table offline.
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title">Recorded Telemetry Data Series</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="btnJumpPeak" class="btn btn-sm">Jump to Peak Temp</button>
+            <button id="btnExportCsv2" class="btn btn-sm btn-cyan">&#8681; Export CSV</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="table-controls">
+            <div class="table-filters">
+              <select id="filterState" style="width:auto; min-width:160px;">
+                <option value="ALL">All States</option>
+                <option value="RUNNING">RUNNING</option>
+                <option value="PAUSED">PAUSED</option>
+                <option value="THERMAL_PAUSE">THERMAL_PAUSE</option>
+                <option value="THROTTLED">THROTTLED (&ge;80&deg;C)</option>
+                <option value="IDLE">IDLE</option>
+              </select>
+              <input type="text" id="filterSearch" placeholder="Search timestamp or value..." style="width:220px;" />
+            </div>
+            <div class="mono" style="font-size:12px; color:var(--text-secondary);">
+              Showing <strong id="tableShowingCount">0</strong> of <strong id="tableTotalCount">0</strong> points
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-sort="idx"># &#8597;</th>
+                  <th data-sort="ts">Timestamp &#8597;</th>
+                  <th data-sort="elapsed">Elapsed &#8597;</th>
+                  <th data-sort="temp">Temp (&deg;C) &#8597;</th>
+                  <th data-sort="cpu">CPU (%) &#8597;</th>
+                  <th data-sort="freq">Clock (MHz) &#8597;</th>
+                  <th data-sort="ram">RAM (%) &#8597;</th>
+                  <th data-sort="target">Target Load (%) &#8597;</th>
+                  <th data-sort="state">State &#8597;</th>
+                  <th data-sort="source">Source &#8597;</th>
+                </tr>
+              </thead>
+              <tbody id="dataTableBody">
+                <tr>
+                  <td colspan="10" style="text-align:center; padding:28px; color:var(--text-muted);">
+                    No data points recorded yet. Click <strong>Start</strong> on the top bar or import a CSV file.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar">
+            <div id="pageInfo" class="mono">Page 1 of 1</div>
+            <div style="display:flex; gap:6px;">
+              <button id="btnPageFirst" class="btn btn-sm">&laquo; First</button>
+              <button id="btnPagePrev" class="btn btn-sm">&lsaquo; Prev</button>
+              <button id="btnPageNext" class="btn btn-sm">Next &rsaquo;</button>
+              <button id="btnPageLast" class="btn btn-sm">Last &raquo;</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         TAB 3: SETTINGS
+         ================================================================= -->
+    <section id="tab-settings" class="tab-view">
+      <div class="settings-grid">
+        <!-- Stress Engine Settings -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Stress Engine Configuration</div>
+          </div>
+          <div class="panel-body">
+            <div class="form-row-2 control-group">
+              <div>
+                <label class="control-label-row"><span>Worker Threads (1&ndash;8)</span></label>
+                <input type="number" id="setThreads" min="1" max="8" value="4" />
+                <div class="help-hint">Pi 5 has 4 Cortex-A76 cores (default: 4).</div>
+              </div>
+              <div>
+                <label class="control-label-row"><span>Target CPU Load (%)</span></label>
+                <input type="number" id="setLoad" min="10" max="100" step="5" value="100" />
+                <div class="help-hint">Duty-cycled precision load per worker.</div>
+              </div>
+            </div>
+
+            <div class="form-row-2 control-group">
+              <div>
+                <label class="control-label-row"><span>Stress Profile</span></label>
+                <select id="setProfile">
+                  <option value="sustained">Sustained (Constant)</option>
+                  <option value="stepped">Stepped Ramp-Up</option>
+                  <option value="wave">Thermal Wave (5m Cycle)</option>
+                  <option value="burst">Burst / Spike</option>
+                </select>
+              </div>
+              <div>
+                <label class="control-label-row"><span>Custom Duration (Minutes)</span></label>
+                <input type="number" id="setDurationMin" min="0" max="1440" value="120" />
+                <div class="help-hint">Set to 0 for continuous (&infin;) run.</div>
+              </div>
+            </div>
+
+            <div class="control-group">
+              <label class="control-label-row"><span>RAM Stress Allocation (MB)</span></label>
+              <input type="number" id="setRamMb" min="0" max="2048" step="128" value="0" />
+              <div class="help-hint">Allocates &amp; touches Uint8Array buffers (0&ndash;2048 MB). Safely freed on Stop.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Thermal Safety & Alerts -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Thermal Safety &amp; Alerts</div>
+          </div>
+          <div class="panel-body">
+            <div class="form-row-2 control-group">
+              <div>
+                <label class="control-label-row"><span>Soft Throttle Warning (&deg;C)</span></label>
+                <input type="number" id="setSoftTemp" min="60" max="90" value="80" />
+                <div class="help-hint">Pi 5 starts reducing clocks at 80&deg;C.</div>
+              </div>
+              <div>
+                <label class="control-label-row"><span>Hard Throttle Limit (&deg;C)</span></label>
+                <input type="number" id="setHardTemp" min="70" max="95" value="85" />
+                <div class="help-hint">Pi 5 aggressive throttle at 85&deg;C.</div>
+              </div>
+            </div>
+
+            <div class="form-row-2 control-group">
+              <div>
+                <label class="control-label-row"><span>Auto-Pause Cutoff (&deg;C)</span></label>
+                <input type="number" id="setCutoffTemp" min="65" max="90" value="82" />
+                <div class="help-hint">Automatically pauses stress workers.</div>
+              </div>
+              <div>
+                <label class="control-label-row"><span>Auto-Resume Hysteresis (&deg;C)</span></label>
+                <input type="number" id="setResumeTemp" min="50" max="85" value="72" />
+                <div class="help-hint">Resumes once cooled below this temp.</div>
+              </div>
+            </div>
+
+            <div class="toggle-row">
+              <span>Enable Thermal Safety Auto-Pause</span>
+              <label class="switch">
+                <input type="checkbox" id="setCutoffEnabled" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <span>Audio Beep Alert on Thermal Cutoff</span>
+              <label class="switch">
+                <input type="checkbox" id="setAudioAlert" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Telemetry & Recording -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Telemetry &amp; Recording</div>
+          </div>
+          <div class="panel-body">
+            <div class="control-group">
+              <label class="control-label-row"><span>Python Telemetry Bridge URL</span></label>
+              <input type="text" id="setBridgeUrl" class="mono" value="http://127.0.0.1:8765/metrics" />
+              <div class="help-hint">Use <span class="mono">http://127.0.0.1:8765/metrics</span> locally or <span class="mono">http://&lt;PI_IP&gt;:8765/metrics</span> over LAN.</div>
+            </div>
+
+            <div class="form-row-2 control-group">
+              <div>
+                <label class="control-label-row"><span>Sampling / Recording Interval</span></label>
+                <select id="setSampleInterval">
+                  <option value="1">1 second (High Res)</option>
+                  <option value="2">2 seconds</option>
+                  <option value="5">5 seconds (Long Runs)</option>
+                  <option value="10">10 seconds (8h+ Runs)</option>
+                </select>
+              </div>
+              <div>
+                <label class="control-label-row"><span>Simulation Cooling Profile</span></label>
+                <select id="setSimCooling">
+                  <option value="active">Active Cooler (Fan + Heatsink)</option>
+                  <option value="passive">Passive Heatsink / Armor Case</option>
+                  <option value="bare">Bare Board (No Cooler)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="toggle-row">
+              <span>Auto-Connect to Python Bridge on Launch</span>
+              <label class="switch">
+                <input type="checkbox" id="setAutoConnect" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Display & Chart Preferences -->
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Display &amp; Chart Preferences</div>
+          </div>
+          <div class="panel-body">
+            <div class="toggle-row">
+              <span>Smooth Telemetry Curves (Anti-Aliased Bezier)</span>
+              <label class="switch">
+                <input type="checkbox" id="setSmoothCurves" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <span>Show CPU Clock (MHz) Overlay</span>
+              <label class="switch">
+                <input type="checkbox" id="setShowFreq" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <span>Show Target Stress Load (%) Overlay</span>
+              <label class="switch">
+                <input type="checkbox" id="setShowTarget" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="toggle-row">
+              <span>Dark Telemetry Theme (Grafana Style)</span>
+              <label class="switch">
+                <input type="checkbox" id="setDarkTheme" checked />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top:16px;">
+              <button id="btnSaveSettings" class="btn btn-primary" style="flex:1;">Save &amp; Apply Settings</button>
+              <button id="btnResetDefaults" class="btn">Reset Pi 5 Defaults</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         TAB 4: PI 5 SETUP & HELP (LOCAL + REMOTE LAN SWITCHABLE GUIDE)
+         ================================================================= -->
+    <section id="tab-help" class="tab-view">
+      <div class="help-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <div class="panel-title">Setting Up Live Hardware Telemetry on Raspberry Pi 5 (Ubuntu)</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button id="btnDownloadPy" class="btn btn-sm btn-primary">&#8681; Download pi5_telemetry.py</button>
+              <button id="btnCopyPy" class="btn btn-sm btn-cyan">Copy Python Script</button>
+            </div>
+          </div>
+          <div class="panel-body">
+            <p style="color:var(--text-secondary); margin-bottom:14px;">
+              Web browsers run in a security sandbox and cannot directly read Linux kernel files like
+              <span class="mono">/sys/class/thermal/thermal_zone0/temp</span> or <span class="mono">/proc/stat</span>.
+              To stream <strong>exact real-time SoC temperature, per-core CPU %, clock frequency, RAM %, and load average</strong>
+              into this dashboard, run our tiny zero-dependency Python 3 bridge on your Pi 5.
+            </p>
+
+            <!-- Switchable Connection Mode Bar -->
+            <div class="help-mode-bar">
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <span style="font-size:12.5px; font-weight:700;">Telemetry Access Mode:</span>
+                <div class="seg-group" id="helpModeSwitch" role="tablist" aria-label="Telemetry Setup Mode">
+                  <button class="seg-btn active" data-help-mode="local" role="tab" aria-selected="true">Local (On Pi 5 &middot; 127.0.0.1)</button>
+                  <button class="seg-btn" data-help-mode="remote" role="tab" aria-selected="false">Remote / LAN (Other PC &middot; 0.0.0.0)</button>
+                </div>
+              </div>
+              <span id="helpBindBadge" class="kpi-badge ok mono">BIND: 127.0.0.1 (LOOPBACK)</span>
+            </div>
+
+            <!-- =======================================================
+                 HELP PANE A: LOCAL MODE (127.0.0.1)
+                 ======================================================= -->
+            <div id="helpModeLocal" class="help-mode-pane active">
+              <div class="help-section-title"><span class="step-badge">1</span> Option A: Quick Terminal Launch (Zero-Dependency Script)</div>
+              <div class="code-row-head">
+                <span>Click <strong>Download pi5_telemetry.py</strong> above (bound to <span class="mono">127.0.0.1</span>), then run it in Ubuntu Terminal:</span>
+                <button class="btn btn-sm" data-copy-cmd="python3 pi5_telemetry.py">Copy</button>
+              </div>
+              <div class="code-box">python3 pi5_telemetry.py</div>
+
+              <div class="help-section-title"><span class="step-badge">2</span> Option B: Instant Single-Line Command (No File Needed)</div>
+              <div class="code-row-head">
+                <span>Paste directly into your Pi 5 Ubuntu terminal to start the local telemetry server immediately:</span>
+                <button id="btnCopyOneLinerLocal" class="btn btn-sm btn-cyan">Copy One-Liner</button>
+              </div>
+              <pre class="code-box oneliner" id="oneLinerBoxLocal"></pre>
+
+              <div class="help-section-title"><span class="step-badge">3</span> Verify &amp; Connect</div>
+              <div class="code-row-head">
+                <span>Test the endpoint in another terminal tab using <span class="mono">curl</span>, then click the status pill or <strong>Connect</strong> button in this dashboard:</span>
+                <button class="btn btn-sm" data-copy-cmd="curl http://127.0.0.1:8765/metrics">Copy</button>
+              </div>
+              <div class="code-box">curl http://127.0.0.1:8765/metrics</div>
+            </div>
+
+            <!-- =======================================================
+                 HELP PANE B: REMOTE / LAN MODE (0.0.0.0)
+                 ======================================================= -->
+            <div id="helpModeRemote" class="help-mode-pane">
+              <div class="callout-box callout-info">
+                <div class="callout-title">Remote LAN Monitoring via <span class="mono">0.0.0.0</span></div>
+                <div>
+                  Change the bind address at the end of the command from <span class="mono">127.0.0.1</span> (local loopback only)
+                  to <span class="mono">0.0.0.0</span> (all network interfaces) so any device on your local network can poll your Pi 5's metrics.
+                  The Download &amp; Copy buttons above automatically use <span class="mono">0.0.0.0</span> while this mode is selected.
+                </div>
+              </div>
+
+              <div class="help-section-title"><span class="step-badge">1</span> Run the Updated Command on Your Pi 5</div>
+              <div class="code-row-head">
+                <span>Paste this true single-line command on your Pi 5 (includes CORS &amp; <span class="mono">OPTIONS</span> preflight support; or download <span class="mono">pi5_telemetry.py</span> above):</span>
+                <button id="btnCopyOneLinerRemote" class="btn btn-sm btn-cyan">Copy Remote One-Liner</button>
+              </div>
+              <pre class="code-box oneliner" id="oneLinerBoxRemote"></pre>
+
+              <div class="help-section-title"><span class="step-badge">2</span> Find Your Pi 5's LAN IP Address</div>
+              <div class="code-row-head">
+                <span>Run this on the Pi 5 and take the first IPv4 address returned (for example, <span class="mono">192.168.1.50</span>):</span>
+                <button class="btn btn-sm" data-copy-cmd="hostname -I">Copy</button>
+              </div>
+              <div class="code-box">hostname -I</div>
+
+              <div class="help-section-title"><span class="step-badge">3</span> Allow Port 8765 Through the Ubuntu Firewall (if enabled)</div>
+              <div class="code-row-head">
+                <span>Check if UFW is active, and open port <span class="mono">8765/tcp</span> on your LAN if needed:</span>
+                <button class="btn btn-sm" data-copy-cmd="sudo ufw status&#10;sudo ufw allow 8765/tcp">Copy</button>
+              </div>
+              <pre class="code-box">sudo ufw status
+# If active, allow port 8765 on your LAN:
+sudo ufw allow 8765/tcp</pre>
+
+              <div class="help-section-title"><span class="step-badge">4</span> Connect from Your Remote Computer</div>
+              <ul class="help-list">
+                <li>
+                  <strong>Quick test:</strong> Open <span class="mono">http://&lt;PI_IP&gt;:8765/metrics</span>
+                  (e.g., <span class="mono">http://192.168.1.50:8765/metrics</span>) in the remote computer's browser.
+                  You should see the live JSON telemetry.
+                </li>
+                <li>
+                  <strong>In the HTML5 app:</strong> Open this dashboard as a local <span class="mono">.html</span> file (not over <span class="mono">https://</span>, which blocks plain <span class="mono">http://</span> LAN requests as Mixed Content), and replace <span class="mono">http://127.0.0.1:8765/metrics</span>
+                  with <span class="mono">http://&lt;PI_IP&gt;:8765/metrics</span> in the telemetry endpoint setting.
+                  The script sends <span class="mono">Access-Control-Allow-Origin: *</span> and <span class="mono">Access-Control-Allow-Private-Network: true</span>, so cross-origin requests work without CORS errors.
+                </li>
+              </ul>
+
+              <!-- Quick Helper to Apply Remote Pi IP -->
+              <div class="quick-ip-row">
+                <span style="font-size:12px; font-weight:700; white-space:nowrap;">Quick Set Pi 5 IP:</span>
+                <input type="text" id="helpRemoteIpInput" class="mono" placeholder="192.168.1.50" style="max-width:190px; padding:6px 10px;" />
+                <button id="btnApplyRemoteIp" class="btn btn-sm btn-primary">Apply Endpoint &amp; Connect</button>
+                <span id="helpRemotePreviewUrl" class="mono" style="font-size:11.5px; color:var(--text-muted);">http://192.168.1.50:8765/metrics</span>
+              </div>
+
+              <!-- Important Stress Load Note -->
+              <div class="callout-box callout-warn" style="margin-top:14px;">
+                <div class="callout-title">&#9888; Important Note on Stress Load (Remote Monitoring)</div>
+                <p style="margin-bottom:8px;">
+                  <strong>Browser Web Workers always stress the device running the browser.</strong>
+                  If you open this HTML5 dashboard on a remote PC to monitor your Pi 5, you will be viewing the Pi 5's real telemetry,
+                  but clicking <strong>Start</strong> in that remote browser will load the <em>remote PC's CPU</em>&mdash;not the Pi 5.
+                </p>
+                <p style="margin-bottom:8px;">
+                  To stress the Pi 5 while monitoring remotely, either run the browser stress test directly on the Pi 5 or trigger load on the Pi via SSH:
+                </p>
+                <div class="code-row-head" style="margin-bottom:0;">
+                  <span class="mono" style="font-size:11.5px;">SSH Stress Command (install via <span class="mono">sudo apt install stress-ng</span>):</span>
+                  <button class="btn btn-sm" data-copy-cmd="stress-ng --cpu 4 --timeout 2h">Copy SSH Command</button>
+                </div>
+                <div class="code-box" style="margin:6px 0 0; padding:10px 12px;">stress-ng --cpu 4 --timeout 2h</div>
+              </div>
+            </div>
+
+            <!-- Shared Full Python Script Preview (Dynamically Syncs 127.0.0.1 / 0.0.0.0) -->
+            <div class="help-section-title">
+              <span class="step-badge" id="helpScriptStepNum">4</span>
+              <span>Complete <span class="mono" style="margin:0 5px;">pi5_telemetry.py</span> Source Code (Python 3 Stdlib Only &mdash; Bound to <span id="helpScriptHostLabel" class="mono" style="color:var(--accent-cyan);">127.0.0.1</span>)</span>
+            </div>
+            <pre class="code-box" id="pythonScriptPreview" style="max-height:380px;"></pre>
+          </div>
+        </div>
+
+        <!-- Right Help Column: Thermal Reference & CSV Format -->
+        <div class="sidebar-stack">
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">Raspberry Pi 5 Thermal Reference</div>
+            </div>
+            <div class="panel-body">
+              <table class="ref-table">
+                <thead>
+                  <tr>
+                    <th>Condition</th>
+                    <th>Temp Range</th>
+                    <th>Behavior</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>Idle (Active Cooler)</strong></td>
+                    <td class="mono" style="color:var(--accent-emerald);">38&ndash;48&deg;C</td>
+                    <td>2400 MHz ready</td>
+                  </tr>
+                  <tr>
+                    <td><strong>100% Load (Active Cooler)</strong></td>
+                    <td class="mono" style="color:var(--accent-cyan);">60&ndash;74&deg;C</td>
+                    <td>Sustained 2400 MHz</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Soft Throttle</strong></td>
+                    <td class="mono" style="color:var(--accent-amber);">80.0&deg;C</td>
+                    <td>Clock steps down</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Hard Throttle</strong></td>
+                    <td class="mono" style="color:var(--accent-red);">85.0&deg;C</td>
+                    <td>Aggressive clock cap</td>
+                  </tr>
+                  <tr>
+                    <td><strong>Recommended Cutoff</strong></td>
+                    <td class="mono" style="color:var(--accent-violet);">82.0&deg;C</td>
+                    <td>Auto-pause stress</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">CSV Data Format &amp; Multi-Hour Tips</div>
+            </div>
+            <div class="panel-body" style="font-size:12.5px; color:var(--text-secondary);">
+              <p style="margin-bottom:10px;">
+                Exported CSV files use standard ISO timestamps and can be opened in LibreOffice Calc, Excel, Python/Pandas, or imported right back into this app:
+              </p>
+              <div class="code-box" style="font-size:11px; padding:10px;">timestamp_iso,elapsed_sec,temp_c,cpu_pct,freq_mhz,ram_pct,ram_stress_mb,load_target_pct,workers,state,source</div>
+              <ul style="padding-left:18px; display:flex; flex-direction:column; gap:6px;">
+                <li><strong>Keep Screen Awake:</strong> Under Ubuntu Settings &rarr; Power, set Screen Blank to <em>Never</em> during multi-hour browser stress runs so Chromium/Firefox does not throttle Web Workers.</li>
+                <li><strong>Full 4-Core Saturation:</strong> Set Worker Threads to <strong>4</strong> and Target Load to <strong>100%</strong>.</li>
+                <li><strong>Remote Monitoring:</strong> Switch the Help guide to <strong>Remote / LAN (0.0.0.0)</strong> to watch your Pi 5 from another PC while stressing the Pi via SSH (<span class="mono">stress-ng</span>).</li>
+                <li><strong>Long Runs (4&ndash;8h):</strong> Canvas rendering automatically decimates points for 60 FPS smoothness even with 28,800+ samples.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Container -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- ===================================================================
+       APPLICATION JAVASCRIPT (100% SELF-CONTAINED)
+       =================================================================== -->
+  <script>
+  (() => {
+    'use strict';
+
+    /* =================================================================
+       1. PYTHON TELEMETRY BRIDGE GENERATORS (Local 127.0.0.1 / LAN 0.0.0.0)
+       ================================================================= */
+    function getPythonBridgeScript(bindHost) {
+      return `#!/usr/bin/env python3
+"""
+Pi 5 Ubuntu Telemetry Bridge (Zero External Dependencies)
+Streams SoC Temp, Per-Core CPU %, Clock MHz, RAM %, and Load Avg over HTTP+CORS.
+Run: python3 pi5_telemetry.py
+"""
+import json
+import os
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+HOST = "${bindHost}"
+PORT = 8765
+
+def read_proc_stat():
+    stats = {}
+    with open("/proc/stat", "r") as f:
+        for line in f:
+            if line.startswith("cpu"):
+                parts = line.split()
+                vals = [int(x) for x in parts[1:9]]
+                idle = vals[3] + vals[4]
+                total = sum(vals)
+                stats[parts[0]] = (idle, total)
+    return stats
+
+prev_stat = read_proc_stat()
+prev_time = time.monotonic()
+last_cpu_total = 0.0
+last_cores = [0.0, 0.0, 0.0, 0.0]
+
+def get_cpu_usage():
+    global prev_stat, prev_time, last_cpu_total, last_cores
+    now = time.monotonic()
+    if now - prev_time < 0.2:
+        return last_cpu_total, last_cores
+    cur = read_proc_stat()
+    cores = []
+    total_pct = 0.0
+    for key, (idle, total) in cur.items():
+        p_idle, p_total = prev_stat.get(key, (idle, total))
+        d_total = max(1, total - p_total)
+        d_idle = max(0, idle - p_idle)
+        pct = round(100.0 * (1.0 - (d_idle / d_total)), 1)
+        if key == "cpu":
+            total_pct = pct
+        else:
+            cores.append(pct)
+    prev_stat = cur
+    prev_time = now
+    last_cpu_total = total_pct
+    last_cores = cores if cores else [total_pct]
+    return total_pct, last_cores
+
+def get_temp_c():
+    paths = [
+        "/sys/class/thermal/thermal_zone0/temp",
+        "/sys/devices/virtual/thermal/thermal_zone0/temp",
+    ]
+    for p in paths:
+        if os.path.exists(p):
+            try:
+                with open(p, "r") as f:
+                    return round(int(f.read().strip()) / 1000.0, 2)
+            except Exception:
+                pass
+    return 0.0
+
+def get_freq_mhz():
+    p = "/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq"
+    if os.path.exists(p):
+        try:
+            with open(p, "r") as f:
+                return int(int(f.read().strip()) / 1000)
+        except Exception:
+            pass
+    return 0
+
+def get_ram_pct():
+    info = {}
+    try:
+        with open("/proc/meminfo", "r") as f:
+            for line in f:
+                parts = line.split()
+                if len(parts) >= 2:
+                    info[parts[0].rstrip(":")] = int(parts[1])
+        total = info.get("MemTotal", 1)
+        avail = info.get("MemAvailable", info.get("MemFree", 0))
+        return round(100.0 * (1.0 - (avail / total)), 1)
+    except Exception:
+        return 0.0
+
+class TelemetryHandler(BaseHTTPRequestHandler):
+    def log_message(self, format, *args):
+        return  # Keep terminal clean
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "*")
+        self.send_header("Access-Control-Allow-Private-Network", "true")
+        self.end_headers()
+
+    def do_GET(self):
+        if self.path.split("?")[0] != "/metrics":
+            self.send_response(404)
+            self.end_headers()
+            return
+        cpu_pct, cores_pct = get_cpu_usage()
+        payload = {
+            "temp_c": get_temp_c(),
+            "cpu_pct": cpu_pct,
+            "freq_mhz": get_freq_mhz(),
+            "ram_pct": get_ram_pct(),
+            "load_1m": round(os.getloadavg()[0], 2),
+            "cores_pct": cores_pct,
+        }
+        body = json.dumps(payload).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Private-Network", "true")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+if __name__ == "__main__":
+    print(f"[Pi5 Telemetry] Listening on http://{HOST}:{PORT}/metrics (Ctrl+C to stop)", flush=True)
+    ThreadingHTTPServer((HOST, PORT), TelemetryHandler).serve_forever()
+`;
+    }
+
+    function getPythonOneLiner(bindHost) {
+      // True single-line command (no literal newlines, no nested single quotes)
+      // Safe for any terminal/SSH client; includes ThreadingHTTPServer + OPTIONS/CORS/PNA headers
+      return String.raw`python3 -c 'import json,os,time;from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer;ps=lambda:{l.split()[0]:(int(l.split()[4])+int(l.split()[5]),sum(map(int,l.split()[1:9]))) for l in open("/proc/stat") if l.startswith("cpu")};st=[ps(),time.monotonic(),0.0,[0.0]*4];exec("def gc():\n n=time.monotonic()\n if n-st[1]<0.2:return st[2],st[3]\n c=ps();cs=[];tp=0.0\n for k,(i,t) in c.items():\n  pi,pt=st[0].get(k,(i,t));p=round(100*(1-max(0,i-pi)/max(1,t-pt)),1)\n  if k==\"cpu\":tp=p\n  else:cs.append(p)\n st[:]=[c,n,tp,cs or [tp]];return tp,st[3]\nclass H(BaseHTTPRequestHandler):\n def log_message(s,*a):pass\n def do_OPTIONS(s):\n  s.send_response(204);s.send_header(\"Access-Control-Allow-Origin\",\"*\");s.send_header(\"Access-Control-Allow-Methods\",\"GET, OPTIONS\");s.send_header(\"Access-Control-Allow-Headers\",\"*\");s.send_header(\"Access-Control-Allow-Private-Network\",\"true\");s.end_headers()\n def do_GET(s):\n  c,cs=gc();tp=\"/sys/class/thermal/thermal_zone0/temp\";fp=\"/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq\";t=round(int(open(tp).read())/1000,2) if os.path.exists(tp) else 0.0;f=int(int(open(fp).read())/1000) if os.path.exists(fp) else 0;m={l.split()[0][:-1]:int(l.split()[1]) for l in open(\"/proc/meminfo\") if len(l.split())>1};r=round(100*(1-m.get(\"MemAvailable\",0)/max(1,m.get(\"MemTotal\",1))),1);b=json.dumps({\"temp_c\":t,\"cpu_pct\":c,\"freq_mhz\":f,\"ram_pct\":r,\"load_1m\":round(os.getloadavg()[0],2),\"cores_pct\":cs}).encode();s.send_response(200);s.send_header(\"Content-Type\",\"application/json\");s.send_header(\"Access-Control-Allow-Origin\",\"*\");s.send_header(\"Access-Control-Allow-Private-Network\",\"true\");s.send_header(\"Cache-Control\",\"no-store\");s.send_header(\"Content-Length\",str(len(b)));s.end_headers();s.wfile.write(b)\n");print("Pi5 Telemetry -> http://${bindHost}:8765/metrics",flush=True);ThreadingHTTPServer(("${bindHost}",8765),H).serve_forever()'`;
+    }
+
+    /* =================================================================
+       2. DEFAULT SETTINGS & PERSISTENT STATE
+       ================================================================= */
+    const DEFAULT_SETTINGS = {
+      threads: Math.min(4, Math.max(1, navigator.hardwareConcurrency || 4)),
+      targetLoad: 100,
+      profile: 'sustained',
+      ramMb: 0,
+      durationMin: 120,
+      softTemp: 80,
+      hardTemp: 85,
+      cutoffTemp: 82,
+      resumeTemp: 72,
+      cutoffEnabled: true,
+      audioAlert: true,
+      bridgeUrl: 'http://127.0.0.1:8765/metrics',
+      sampleIntervalSec: 1,
+      simCooling: 'active',
+      autoConnect: true,
+      smoothCurves: true,
+      showFreq: true,
+      showTarget: true,
+      theme: 'dark'
+    };
+
+    let settings = loadSettings();
+
+    const state = {
+      runStatus: 'IDLE',       // IDLE | RUNNING | PAUSED | THERMAL_PAUSE
+      mode: 'LIVE',            // LIVE | IMPORTED
+      helpMode: 'local',       // local (127.0.0.1) | remote (0.0.0.0)
+      importedFileName: '',
+      bridgeConnected: false,
+      bridgeFailures: 0,
+      bridgeLatencyMs: null,
+      startTimeMs: null,
+      elapsedSec: 0,
+      lastTickMs: null,
+      points: [],              // Recorded telemetry objects
+      events: [],              // Log entries
+      throttleSec: 0,
+      throttleEvents: 0,
+      wasThrottled: false,
+      // Chart view state
+      chartWindowSec: 0,       // 0 = Full
+      zoomStartIdx: null,
+      zoomEndIdx: null,
+      visibleSeries: { temp: true, cpu: true, freq: true, target: true },
+      hoverIdx: null,
+      // Table state
+      tablePage: 1,
+      tablePageSize: 50,
+      tableSortKey: 'idx',
+      tableSortDir: 'desc',
+      // Simulation physics state
+      simTemp: 41.5,
+      simFreq: 1500,
+      simRamPct: 24.0,
+      simCores: [6, 5, 7, 4]
+    };
+
+    // Web Workers & RAM Stress Buffers
+    let workers = [];
+    let workerBlobUrl = null;
+    let ramBuffers = [];
+    let ramChurnTimer = null;
+    let sampleTimer = null;
+
+    /* =================================================================
+       3. DOM REFERENCES
+       ================================================================= */
+    const $ = (id) => document.getElementById(id);
+
+    const els = {
+      headerHwCores: $('headerHwCores'),
+      tabCountBadge: $('tabCountBadge'),
+      connPill: $('connPill'),
+      connPillText: $('connPillText'),
+      btnStart: $('btnStart'),
+      btnPause: $('btnPause'),
+      btnStop: $('btnStop'),
+      btnReset: $('btnReset'),
+      btnExportCsv: $('btnExportCsv'),
+      btnExportCsv2: $('btnExportCsv2'),
+      btnImportCsvTop: $('btnImportCsvTop'),
+      csvFileInput: $('csvFileInput'),
+      btnThemeToggle: $('btnThemeToggle'),
+      thermalBanner: $('thermalBanner'),
+      thermalBannerText: $('thermalBannerText'),
+      btnResumeOverride: $('btnResumeOverride'),
+      importBanner: $('importBanner'),
+      importBannerText: $('importBannerText'),
+      btnReturnLive: $('btnReturnLive'),
+
+      // KPIs
+      kpiTempBadge: $('kpiTempBadge'),
+      kpiTempCur: $('kpiTempCur'),
+      kpiTempPeak: $('kpiTempPeak'),
+      kpiTempAvg: $('kpiTempAvg'),
+      kpiTempMargin: $('kpiTempMargin'),
+      kpiCpuBadge: $('kpiCpuBadge'),
+      kpiCpuCur: $('kpiCpuCur'),
+      kpiCpuAvg: $('kpiCpuAvg'),
+      kpiCpuTarget: $('kpiCpuTarget'),
+      kpiWorkersActive: $('kpiWorkersActive'),
+      kpiClockBadge: $('kpiClockBadge'),
+      kpiFreqCur: $('kpiFreqCur'),
+      kpiFreqMin: $('kpiFreqMin'),
+      kpiThrottleTime: $('kpiThrottleTime'),
+      kpiThrottleCount: $('kpiThrottleCount'),
+      kpiRamBadge: $('kpiRamBadge'),
+      kpiRamCur: $('kpiRamCur'),
+      kpiLoad1m: $('kpiLoad1m'),
+      kpiRamStress: $('kpiRamStress'),
+      kpiStateBadge: $('kpiStateBadge'),
+      kpiElapsed: $('kpiElapsed'),
+      kpiRemaining: $('kpiRemaining'),
+      kpiPoints: $('kpiPoints'),
+      kpiSampleRate: $('kpiSampleRate'),
+
+      // Chart
+      chartWrap: $('chartWrap'),
+      canvas: $('telemetryChart'),
+      tooltip: $('chartTooltip'),
+      chartZoomIndicator: $('chartZoomIndicator'),
+      btnResetZoom: $('btnResetZoom'),
+      coreBarsContainer: $('coreBarsContainer'),
+      coreSourceTag: $('coreSourceTag'),
+      eventLogList: $('eventLogList'),
+      btnClearLog: $('btnClearLog'),
+
+      // Sidebar controls
+      profileBadge: $('profileBadge'),
+      dashProfile: $('dashProfile'),
+      dashThreads: $('dashThreads'),
+      dashThreadsVal: $('dashThreadsVal'),
+      dashLoad: $('dashLoad'),
+      dashLoadVal: $('dashLoadVal'),
+      dashRam: $('dashRam'),
+      dashRamVal: $('dashRamVal'),
+      dashDurationVal: $('dashDurationVal'),
+      dashCutoffDisp: $('dashCutoffDisp'),
+      dashResumeDisp: $('dashResumeDisp'),
+      dashCutoffToggle: $('dashCutoffToggle'),
+      dashBridgeUrl: $('dashBridgeUrl'),
+      btnQuickConnect: $('btnQuickConnect'),
+      bridgeLatency: $('bridgeLatency'),
+      sideSourceVal: $('sideSourceVal'),
+      sideCoolingVal: $('sideCoolingVal'),
+      linkToHelp: $('linkToHelp'),
+
+      // Data Table
+      csvDropzone: $('csvDropzone'),
+      filterState: $('filterState'),
+      filterSearch: $('filterSearch'),
+      tableShowingCount: $('tableShowingCount'),
+      tableTotalCount: $('tableTotalCount'),
+      dataTableBody: $('dataTableBody'),
+      pageInfo: $('pageInfo'),
+      btnJumpPeak: $('btnJumpPeak'),
+      btnPageFirst: $('btnPageFirst'),
+      btnPagePrev: $('btnPagePrev'),
+      btnPageNext: $('btnPageNext'),
+      btnPageLast: $('btnPageLast'),
+
+      // Settings
+      setThreads: $('setThreads'),
+      setLoad: $('setLoad'),
+      setProfile: $('setProfile'),
+      setDurationMin: $('setDurationMin'),
+      setRamMb: $('setRamMb'),
+      setSoftTemp: $('setSoftTemp'),
+      setHardTemp: $('setHardTemp'),
+      setCutoffTemp: $('setCutoffTemp'),
+      setResumeTemp: $('setResumeTemp'),
+      setCutoffEnabled: $('setCutoffEnabled'),
+      setAudioAlert: $('setAudioAlert'),
+      setBridgeUrl: $('setBridgeUrl'),
+      setSampleInterval: $('setSampleInterval'),
+      setSimCooling: $('setSimCooling'),
+      setAutoConnect: $('setAutoConnect'),
+      setSmoothCurves: $('setSmoothCurves'),
+      setShowFreq: $('setShowFreq'),
+      setShowTarget: $('setShowTarget'),
+      setDarkTheme: $('setDarkTheme'),
+      btnSaveSettings: $('btnSaveSettings'),
+      btnResetDefaults: $('btnResetDefaults'),
+
+      // Help
+      helpModeLocal: $('helpModeLocal'),
+      helpModeRemote: $('helpModeRemote'),
+      helpBindBadge: $('helpBindBadge'),
+      helpScriptStepNum: $('helpScriptStepNum'),
+      helpScriptHostLabel: $('helpScriptHostLabel'),
+      pythonScriptPreview: $('pythonScriptPreview'),
+      oneLinerBoxLocal: $('oneLinerBoxLocal'),
+      oneLinerBoxRemote: $('oneLinerBoxRemote'),
+      btnDownloadPy: $('btnDownloadPy'),
+      btnCopyPy: $('btnCopyPy'),
+      btnCopyOneLinerLocal: $('btnCopyOneLinerLocal'),
+      btnCopyOneLinerRemote: $('btnCopyOneLinerRemote'),
+      helpRemoteIpInput: $('helpRemoteIpInput'),
+      btnApplyRemoteIp: $('btnApplyRemoteIp'),
+      helpRemotePreviewUrl: $('helpRemotePreviewUrl'),
+      toastStack: $('toastStack')
+    };
+
+    /* =================================================================
+       4. UTILITIES (Settings, Toast, Clipboard, Audio, Time Formatting)
+       ================================================================= */
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem('pi5_bench_settings_v1');
+        if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+      } catch (e) { /* ignore storage errors */ }
+      return { ...DEFAULT_SETTINGS };
+    }
+
+    function persistSettings() {
+      try {
+        localStorage.setItem('pi5_bench_settings_v1', JSON.stringify(settings));
+      } catch (e) { /* ignore */ }
+    }
+
+    function toast(msg, type = 'info') {
+      const div = document.createElement('div');
+      div.className = `toast ${type}`;
+      div.innerHTML = `<span>${escapeHtml(msg)}</span>`;
+      els.toastStack.appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = '0';
+        div.style.transform = 'translateY(8px)';
+        div.style.transition = 'all 0.2s ease';
+        setTimeout(() => div.remove(), 220);
+      }, 4000);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function copyViaTextareaSync(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return Boolean(ok);
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      // On file:// or http:// LAN pages, use synchronous execCommand directly inside the click gesture
+      if (!window.isSecureContext || !navigator.clipboard || !navigator.clipboard.writeText) {
+        if (copyViaTextareaSync(text)) {
+          toast(successMsg || 'Copied to clipboard!', 'ok');
+        } else {
+          toast('Could not copy automatically. Please select the text and press Ctrl+C.', 'warn');
+        }
+        return;
+      }
+      navigator.clipboard.writeText(text).then(() => {
+        toast(successMsg || 'Copied to clipboard!', 'ok');
+      }).catch(() => {
+        if (copyViaTextareaSync(text)) {
+          toast(successMsg || 'Copied to clipboard!', 'ok');
+        } else {
+          toast('Clipboard blocked by browser. Please select the text and press Ctrl+C.', 'warn');
+        }
+      });
+    }
+
+    function playBeep(freq = 880, durationMs = 240) {
+      if (!settings.audioAlert) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + durationMs / 1000);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + durationMs / 1000);
+      } catch (e) { /* audio blocked */ }
+    }
+
+    function fmtHMS(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+    }
+
+    function fmtMS(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec));
+      const m = Math.floor(s / 60);
+      const sec = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+    }
+
+    function fmtDurationLabel(min) {
+      if (!min || min <= 0) return 'Continuous';
+      const h = Math.floor(min / 60);
+      const m = min % 60;
+      if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
+      return `${m}m`;
+    }
+
+    function parseRemoteEndpoint(rawInput) {
+      const clean = String(rawInput || '').trim();
+      if (!clean) return '';
+      if (/^https?:\/\//i.test(clean)) {
+        return clean.includes('/metrics') ? clean : `${clean.replace(/\/+$/, '')}/metrics`;
+      }
+      const hostPart = clean.split('/')[0];
+      const hasPort = /:\d+$/.test(hostPart);
+      return `http://${hasPort ? hostPart : `${hostPart}:8765`}/metrics`;
+    }
+
+    function addEvent(text, level = 'info') {
+      const now = new Date();
+      const timeStr = now.toTimeString().slice(0, 8);
+      state.events.unshift({ time: timeStr, text, level });
+      if (state.events.length > 80) state.events.pop();
+      renderEvents();
+    }
+
+    function renderEvents() {
+      if (!state.events.length) {
+        els.eventLogList.innerHTML = `<div style="color:var(--text-muted); padding:8px; text-align:center;">No session events yet.</div>`;
+        return;
+      }
+      els.eventLogList.innerHTML = state.events.slice(0, 25).map((ev) => `
+        <div class="event-item ${ev.level}">
+          <span class="event-time mono">${ev.time}</span>
+          <span>${escapeHtml(ev.text)}</span>
+        </div>
+      `).join('');
+    }
+
+    /* =================================================================
+       5. HELP SETUP MODE SWITCHER (Local 127.0.0.1 vs Remote 0.0.0.0)
+       ================================================================= */
+    function getActiveHelpBindHost() {
+      return state.helpMode === 'remote' ? '0.0.0.0' : '127.0.0.1';
+    }
+
+    function setHelpMode(mode) {
+      state.helpMode = mode === 'remote' ? 'remote' : 'local';
+      const isRemote = state.helpMode === 'remote';
+      const bindHost = getActiveHelpBindHost();
+
+      document.querySelectorAll('#helpModeSwitch .seg-btn').forEach((btn) => {
+        const active = btn.dataset.helpMode === state.helpMode;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', String(active));
+      });
+
+      els.helpModeLocal.classList.toggle('active', !isRemote);
+      els.helpModeRemote.classList.toggle('active', isRemote);
+
+      els.helpBindBadge.textContent = isRemote ? 'BIND: 0.0.0.0 (ALL INTERFACES)' : 'BIND: 127.0.0.1 (LOOPBACK)';
+      els.helpBindBadge.className = 'kpi-badge mono ' + (isRemote ? 'warn' : 'ok');
+
+      els.helpScriptStepNum.textContent = isRemote ? '5' : '4';
+      els.helpScriptHostLabel.textContent = bindHost;
+      els.pythonScriptPreview.textContent = getPythonBridgeScript(bindHost);
+    }
+
+    /* =================================================================
+       6. STRESS ENGINE (Inline Blob Web Workers + RAM Churn)
+       ================================================================= */
+    function createWorkerBlobUrl() {
+      if (workerBlobUrl) return workerBlobUrl;
+      const workerCode = `
+        let running = false;
+        let dutyPct = 100;
+        let timerId = null;
+
+        function burnSlice() {
+          if (!running) return;
+          const frameMs = 100;
+          const busyMs = Math.max(0, Math.min(frameMs, (dutyPct / 100) * frameMs));
+          const start = performance.now();
+          let acc = 1.0001;
+          let x = 0x12345678;
+          while ((performance.now() - start) < busyMs) {
+            // Mix FP transcendental + integer ALU ops to stress Cortex-A76 pipelines
+            for (let i = 0; i < 400; i++) {
+              acc = Math.sin(acc) * Math.cos(acc + 0.5) + Math.sqrt(Math.abs(acc) + 1.2345);
+              x = (x ^ (x << 13)) >>> 0;
+              x = (x ^ (x >>> 17)) >>> 0;
+              x = (x ^ (x << 5)) >>> 0;
+            }
+          }
+          const sleepMs = Math.max(1, frameMs - (performance.now() - start));
+          timerId = setTimeout(burnSlice, sleepMs);
+        }
+
+        self.onmessage = function(e) {
+          const msg = e.data;
+          if (msg.cmd === 'start') {
+            dutyPct = msg.load;
+            if (!running) {
+              running = true;
+              burnSlice();
+            }
+          } else if (msg.cmd === 'load') {
+            dutyPct = msg.load;
+          } else if (msg.cmd === 'stop') {
+            running = false;
+            if (timerId) clearTimeout(timerId);
+          }
+        };
+      `;
+      const blob = new Blob([workerCode], { type: 'application/javascript' });
+      workerBlobUrl = URL.createObjectURL(blob);
+      return workerBlobUrl;
+    }
+
+    function computeDynamicTargetLoad() {
+      if (state.runStatus !== 'RUNNING') return 0;
+      const base = settings.targetLoad;
+      const elapsed = state.elapsedSec;
+
+      switch (settings.profile) {
+        case 'stepped': {
+          const total = settings.durationMin > 0 ? settings.durationMin * 60 : 1200; // 20m cycle if continuous
+          const progress = (elapsed % total) / total;
+          if (progress < 0.25) return Math.round(base * 0.25);
+          if (progress < 0.50) return Math.round(base * 0.50);
+          if (progress < 0.75) return Math.round(base * 0.75);
+          return base;
+        }
+        case 'wave': {
+          // 5-minute smooth sine wave between 20% and targetLoad
+          const period = 300;
+          const phase = (Math.sin((2 * Math.PI * elapsed) / period - Math.PI / 2) + 1) / 2;
+          return Math.round(20 + phase * Math.max(0, base - 20));
+        }
+        case 'burst': {
+          // 45s at 80% of target, 15s at 100%
+          const mod = elapsed % 60;
+          return mod >= 45 ? 100 : Math.round(base * 0.8);
+        }
+        case 'sustained':
+        default:
+          return base;
+      }
+    }
+
+    function startWorkers(loadPct) {
+      stopWorkers();
+      const url = createWorkerBlobUrl();
+      for (let i = 0; i < settings.threads; i++) {
+        const w = new Worker(url);
+        w.postMessage({ cmd: 'start', load: loadPct });
+        workers.push(w);
+      }
+    }
+
+    function updateWorkersLoad(loadPct) {
+      for (const w of workers) {
+        w.postMessage({ cmd: 'load', load: loadPct });
+      }
+    }
+
+    function stopWorkers() {
+      for (const w of workers) {
+        try {
+          w.postMessage({ cmd: 'stop' });
+          w.terminate();
+        } catch (e) { /* ignore */ }
+      }
+      workers = [];
+    }
+
+    function applyRamStress(mb) {
+      releaseRamStress();
+      if (!mb || mb <= 0) return;
+      try {
+        const chunkMb = 64;
+        const chunks = Math.ceil(mb / chunkMb);
+        for (let i = 0; i < chunks; i++) {
+          const sizeBytes = Math.min(chunkMb, mb - i * chunkMb) * 1024 * 1024;
+          const arr = new Uint8Array(sizeBytes);
+          // Touch every 4KB memory page so OS actually commits RAM
+          for (let p = 0; p < arr.length; p += 4096) {
+            arr[p] = (p + i) & 0xff;
+          }
+          ramBuffers.push(arr);
+        }
+        // Light periodic churn to keep pages hot in memory controller
+        ramChurnTimer = setInterval(() => {
+          if (state.runStatus !== 'RUNNING' || !ramBuffers.length) return;
+          const buf = ramBuffers[Math.floor(Math.random() * ramBuffers.length)];
+          const step = 65536;
+          const val = (Date.now() & 0xff);
+          for (let i = 0; i < buf.length; i += step) {
+            buf[i] = val;
+          }
+        }, 1200);
+        addEvent(`Allocated ${mb} MB RAM stress buffers.`, 'info');
+      } catch (err) {
+        releaseRamStress();
+        toast(`RAM allocation failed (${mb} MB). Try a smaller size.`, 'warn');
+        addEvent(`RAM allocation error: ${err.message}`, 'warn');
+      }
+    }
+
+    function releaseRamStress() {
+      if (ramChurnTimer) {
+        clearInterval(ramChurnTimer);
+        ramChurnTimer = null;
+      }
+      ramBuffers = [];
+    }
+
+    /* =================================================================
+       7. TELEMETRY BRIDGE (Live Python 3 + Realistic Pi 5 Simulation)
+       ================================================================= */
+    async function probeBridge(silent = false) {
+      const url = settings.bridgeUrl.trim();
+      const isMixedContent = window.location.protocol === 'https:' &&
+        /^http:\/\//i.test(url) &&
+        !/^http:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/i.test(url);
+
+      if (isMixedContent && !silent) {
+        const msg = 'Blocked by browser Mixed Content (HTTPS page -> HTTP LAN IP). Save and open this HTML file locally (file://) to connect over LAN.';
+        toast(msg, 'crit');
+        addEvent(msg, 'crit');
+      }
+
+      const t0 = performance.now();
+      const timeoutMs = silent ? 1800 : 2500;
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), timeoutMs);
+        const res = await fetch(url, { mode: 'cors', cache: 'no-store', signal: controller.signal });
+        clearTimeout(timeout);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (typeof data.temp_c !== 'number') throw new Error('Invalid JSON payload');
+
+        state.bridgeConnected = true;
+        state.bridgeFailures = 0;
+        state.bridgeLatencyMs = Math.round(performance.now() - t0);
+        updateConnectionUI();
+        if (!silent) {
+          toast(`Connected to Pi 5 Telemetry (${data.temp_c.toFixed(1)}°C, ${state.bridgeLatencyMs}ms)`, 'ok');
+          addEvent(`Connected to live Pi 5 telemetry bridge at ${url} (${state.bridgeLatencyMs}ms).`, 'ok');
+        }
+        return data;
+      } catch (err) {
+        const reason = err && err.name === 'AbortError'
+          ? `Timeout (${timeoutMs}ms)`
+          : (err && err.message ? err.message : 'Network/CORS error');
+
+        state.bridgeFailures++;
+        if (!silent || state.bridgeFailures >= 2) {
+          if (state.bridgeConnected) {
+            addEvent(`Lost connection to Python bridge (${reason}). Falling back to Simulation Mode.`, 'warn');
+          }
+          state.bridgeConnected = false;
+          state.bridgeLatencyMs = null;
+          updateConnectionUI();
+        }
+        if (!silent && !isMixedContent) {
+          toast(`Pi 5 bridge unreachable (${reason}) — using Simulation Mode. Check Pi 5 Setup tab.`, 'warn');
+          addEvent(`Bridge connect failed (${url}): ${reason}`, 'warn');
+        }
+        return null;
+      }
+    }
+
+    function generateSimulatedSample(targetLoadPct) {
+      // Realistic Pi 5 thermal physics model
+      const coolingParams = {
+        active:  { maxDelta: 33, kHeat: 0.045, kCool: 0.055, label: 'Active Cooler' },
+        passive: { maxDelta: 46, kHeat: 0.032, kCool: 0.026, label: 'Passive Heatsink' },
+        bare:    { maxDelta: 62, kHeat: 0.050, kCool: 0.018, label: 'Bare Board' }
+      }[settings.simCooling] || { maxDelta: 33, kHeat: 0.045, kCool: 0.055 };
+
+      const ambient = 26.0;
+      const idleTemp = 40.5;
+      const threadFactor = Math.min(1, settings.threads / 4);
+      const effectiveLoad = state.runStatus === 'RUNNING' ? (targetLoadPct * threadFactor) : 0;
+
+      // CPU usage follows effective load with realistic OS jitter
+      const jitter = (Math.random() - 0.5) * 3.5;
+      const cpuPct = Math.max(2.5, Math.min(100, (effectiveLoad > 0 ? effectiveLoad : 5.5) + jitter));
+
+      // Equilibrium temp based on load + cooling profile
+      const targetTemp = idleTemp + (cpuPct / 100) * coolingParams.maxDelta;
+      const rate = targetTemp > state.simTemp ? coolingParams.kHeat : coolingParams.kCool;
+      state.simTemp += (targetTemp - state.simTemp) * rate * settings.sampleIntervalSec + (Math.random() - 0.5) * 0.25;
+      state.simTemp = Math.max(ambient + 5, Math.min(92.0, state.simTemp));
+
+      // Pi 5 Frequency scaling & thermal throttling (2400 MHz nominal, 1800 MHz soft, 1500 MHz hard)
+      let targetFreq = cpuPct > 25 ? 2400 : 1500;
+      if (state.simTemp >= settings.hardTemp) {
+        targetFreq = 1500;
+      } else if (state.simTemp >= settings.softTemp) {
+        const ratio = (state.simTemp - settings.softTemp) / Math.max(1, settings.hardTemp - settings.softTemp);
+        targetFreq = Math.round(2400 - ratio * 600);
+      }
+      state.simFreq = Math.round(state.simFreq + (targetFreq - state.simFreq) * 0.5);
+
+      // RAM usage % (assuming 8GB Pi 5 baseline ~22% + allocated stress)
+      const stressRamPct = (state.runStatus === 'RUNNING' ? settings.ramMb : 0) / 8192 * 100;
+      state.simRamPct = Math.min(98, Math.max(12, 22.4 + stressRamPct + (Math.random() - 0.5) * 0.4));
+
+      // Per-core load distribution
+      const cores = [];
+      for (let i = 0; i < 4; i++) {
+        const activeCore = state.runStatus === 'RUNNING' && i < settings.threads;
+        const val = activeCore
+          ? Math.min(100, Math.max(5, targetLoadPct + (Math.random() - 0.5) * 5))
+          : Math.min(100, Math.max(1, 5 + Math.random() * 5));
+        cores.push(Number(val.toFixed(1)));
+      }
+      state.simCores = cores;
+
+      return {
+        temp_c: Number(state.simTemp.toFixed(2)),
+        cpu_pct: Number(cpuPct.toFixed(1)),
+        freq_mhz: state.simFreq,
+        ram_pct: Number(state.simRamPct.toFixed(1)),
+        load_1m: Number(((cpuPct / 100) * 4.1).toFixed(2)),
+        cores_pct: cores,
+        source: 'SIM'
+      };
+    }
+
+    async function collectSample() {
+      if (state.mode !== 'LIVE') return;
+
+      const targetLoad = computeDynamicTargetLoad();
+      if (state.runStatus === 'RUNNING') {
+        updateWorkersLoad(targetLoad);
+      }
+
+      let sample = null;
+      if (state.bridgeConnected) {
+        const live = await probeBridge(true);
+        if (live) {
+          sample = { ...live, source: 'PI5' };
+        }
+      }
+      if (!sample) {
+        sample = generateSimulatedSample(targetLoad);
+      }
+
+      // Check Thermal Safety Cutoff & Hysteresis
+      handleThermalSafety(sample.temp_c);
+
+      // Track throttling time & events
+      const isThrottled = sample.temp_c >= settings.softTemp;
+      if (isThrottled) {
+        if (state.runStatus === 'RUNNING' || state.runStatus === 'THERMAL_PAUSE') {
+          state.throttleSec += settings.sampleIntervalSec;
+        }
+        if (!state.wasThrottled) {
+          state.throttleEvents++;
+          addEvent(`Soft throttle threshold reached (${sample.temp_c.toFixed(1)}°C >= ${settings.softTemp}°C).`, 'warn');
+        }
+      }
+      state.wasThrottled = isThrottled;
+
+      // Advance elapsed time if active
+      if (state.runStatus === 'RUNNING' || state.runStatus === 'THERMAL_PAUSE') {
+        state.elapsedSec += settings.sampleIntervalSec;
+      }
+
+      // Record point if running, paused, or thermal paused (or idle preview)
+      const shouldRecord = state.runStatus !== 'IDLE';
+      const point = {
+        idx: state.points.length + 1,
+        ts: new Date().toISOString(),
+        elapsed: state.elapsedSec,
+        temp: sample.temp_c,
+        cpu: sample.cpu_pct,
+        freq: sample.freq_mhz,
+        ram: sample.ram_pct,
+        ramStressMb: state.runStatus === 'RUNNING' ? settings.ramMb : 0,
+        target: targetLoad,
+        workers: state.runStatus === 'RUNNING' ? settings.threads : 0,
+        load1m: sample.load_1m || 0,
+        cores: sample.cores_pct || [sample.cpu_pct],
+        state: isThrottled && state.runStatus === 'RUNNING' ? 'THROTTLED' : state.runStatus,
+        source: sample.source
+      };
+
+      if (shouldRecord) {
+        state.points.push(point);
+        els.tabCountBadge.textContent = `(${state.points.length})`;
+      }
+
+      // Check duration auto-stop
+      if (state.runStatus === 'RUNNING' && settings.durationMin > 0 && state.elapsedSec >= settings.durationMin * 60) {
+        stopSession(true);
+      }
+
+      updateLiveKPIs(point);
+      renderCoreBars(point.cores, point.source);
+      drawChart();
+
+      // Refresh data table only if user is viewing it
+      if ($('tab-dataseries').classList.contains('active')) {
+        renderDataTable();
+      }
+    }
+
+    function handleThermalSafety(tempC) {
+      if (!settings.cutoffEnabled) return;
+
+      if (state.runStatus === 'RUNNING' && tempC >= settings.cutoffTemp) {
+        state.runStatus = 'THERMAL_PAUSE';
+        stopWorkers();
+        playBeep(920, 350);
+        els.thermalBannerText.textContent = `THERMAL SAFETY CUTOFF (${tempC.toFixed(1)}°C >= ${settings.cutoffTemp}°C): Stress workers paused. Will auto-resume below ${settings.resumeTemp}°C.`;
+        els.thermalBanner.classList.add('visible');
+        addEvent(`THERMAL CUTOFF triggered at ${tempC.toFixed(1)}°C — workers paused.`, 'crit');
+        toast(`Thermal cutoff triggered at ${tempC.toFixed(1)}°C!`, 'crit');
+        updateRunButtons();
+      } else if (state.runStatus === 'THERMAL_PAUSE' && tempC <= settings.resumeTemp) {
+        state.runStatus = 'RUNNING';
+        els.thermalBanner.classList.remove('visible');
+        startWorkers(computeDynamicTargetLoad());
+        addEvent(`Temperature cooled to ${tempC.toFixed(1)}°C — auto-resumed stress.`, 'ok');
+        toast(`Cooled to ${tempC.toFixed(1)}°C — stress auto-resumed.`, 'ok');
+        updateRunButtons();
+      }
+    }
+
+    /* =================================================================
+       8. SESSION LIFECYCLE CONTROLS
+       ================================================================= */
+    function startSession() {
+      if (state.mode === 'IMPORTED') {
+        returnToLiveMode();
+      }
+      if (state.runStatus === 'IDLE') {
+        state.startTimeMs = Date.now();
+        state.elapsedSec = 0;
+        state.throttleSec = 0;
+        state.throttleEvents = 0;
+        state.wasThrottled = false;
+        addEvent(`Started ${settings.profile.toUpperCase()} stress test (${settings.threads} threads, ${settings.targetLoad}% target, ${settings.ramMb} MB RAM).`, 'ok');
+      } else {
+        addEvent('Resumed stress test.', 'info');
+      }
+      state.runStatus = 'RUNNING';
+      els.thermalBanner.classList.remove('visible');
+      startWorkers(computeDynamicTargetLoad());
+      if (settings.ramMb > 0 && !ramBuffers.length) {
+        applyRamStress(settings.ramMb);
+      }
+      updateRunButtons();
+      toast('Stress test running.', 'ok');
+    }
+
+    function togglePauseSession() {
+      if (state.runStatus === 'RUNNING') {
+        state.runStatus = 'PAUSED';
+        stopWorkers();
+        addEvent('Stress test paused by user.', 'warn');
+        toast('Stress test paused.', 'warn');
+      } else if (state.runStatus === 'PAUSED' || state.runStatus === 'THERMAL_PAUSE') {
+        state.runStatus = 'RUNNING';
+        els.thermalBanner.classList.remove('visible');
+        startWorkers(computeDynamicTargetLoad());
+        addEvent('Stress test resumed.', 'ok');
+        toast('Stress test resumed.', 'ok');
+      }
+      updateRunButtons();
+    }
+
+    function stopSession(completed = false) {
+      state.runStatus = 'IDLE';
+      stopWorkers();
+      releaseRamStress();
+      els.thermalBanner.classList.remove('visible');
+      updateRunButtons();
+      if (completed) {
+        playBeep(660, 400);
+        addEvent(`Scheduled stress test completed (${fmtHMS(state.elapsedSec)}, ${state.points.length} data points).`, 'ok');
+        toast('Stress test duration completed! Ready to export CSV.', 'ok');
+      } else {
+        addEvent(`Stress test stopped (${state.points.length} points recorded).`, 'info');
+        toast('Stress test stopped.', 'info');
+      }
+    }
+
+    function resetSession() {
+      stopWorkers();
+      releaseRamStress();
+      state.runStatus = 'IDLE';
+      state.mode = 'LIVE';
+      state.importedFileName = '';
+      state.points = [];
+      state.elapsedSec = 0;
+      state.throttleSec = 0;
+      state.throttleEvents = 0;
+      state.wasThrottled = false;
+      state.zoomStartIdx = null;
+      state.zoomEndIdx = null;
+      els.thermalBanner.classList.remove('visible');
+      els.importBanner.classList.remove('visible');
+      els.tabCountBadge.textContent = '(0)';
+      updateConnectionUI();
+      updateRunButtons();
+      resetKPIsDisplay();
+      drawChart();
+      renderDataTable();
+      addEvent('Session reset.', 'info');
+      toast('Session data cleared.', 'info');
+    }
+
+    function updateRunButtons() {
+      const running = state.runStatus === 'RUNNING';
+      const paused = state.runStatus === 'PAUSED' || state.runStatus === 'THERMAL_PAUSE';
+      const idle = state.runStatus === 'IDLE';
+
+      els.btnStart.disabled = running;
+      els.btnPause.disabled = idle;
+      els.btnStop.disabled = idle;
+      els.btnPause.innerHTML = paused ? '&#9654; Resume' : '&#10074;&#10074; Pause';
+
+      els.kpiStateBadge.textContent = state.runStatus;
+      els.kpiStateBadge.className = 'kpi-badge ' + (
+        running ? 'ok' : (state.runStatus === 'THERMAL_PAUSE' ? 'crit' : (paused ? 'warn' : ''))
+      );
+    }
+
+    function updateConnectionUI() {
+      if (state.mode === 'IMPORTED') {
+        els.connPill.className = 'status-pill imported';
+        els.connPillText.textContent = 'Imported CSV';
+        els.sideSourceVal.textContent = 'CSV IMPORT';
+        els.sideSourceVal.style.color = 'var(--accent-violet)';
+        return;
+      }
+      if (state.bridgeConnected) {
+        els.connPill.className = 'status-pill live';
+        els.connPillText.textContent = 'Pi 5 Live';
+        els.bridgeLatency.textContent = `${state.bridgeLatencyMs ?? '--'} ms`;
+        els.sideSourceVal.textContent = 'PI 5 LIVE';
+        els.sideSourceVal.style.color = 'var(--accent-emerald)';
+      } else {
+        els.connPill.className = 'status-pill sim';
+        els.connPillText.textContent = 'Simulated Mode';
+        els.bridgeLatency.textContent = 'offline';
+        els.sideSourceVal.textContent = 'SIMULATED';
+        els.sideSourceVal.style.color = 'var(--accent-amber)';
+      }
+    }
+
+    /* =================================================================
+       9. KPI & PER-CORE UPDATES
+       ================================================================= */
+    function resetKPIsDisplay() {
+      els.kpiTempCur.textContent = '--.-';
+      els.kpiTempPeak.textContent = '--.-°C';
+      els.kpiTempAvg.textContent = '--.-°C';
+      els.kpiTempMargin.textContent = '--°C';
+      els.kpiCpuCur.textContent = '--.-';
+      els.kpiCpuAvg.textContent = '--.-%';
+      els.kpiCpuTarget.textContent = '0%';
+      els.kpiWorkersActive.textContent = `0/${settings.threads}`;
+      els.kpiFreqCur.textContent = '----';
+      els.kpiFreqMin.textContent = '----';
+      els.kpiThrottleTime.textContent = '00:00';
+      els.kpiThrottleCount.textContent = '0';
+      els.kpiRamCur.textContent = '--.-';
+      els.kpiLoad1m.textContent = '0.00';
+      els.kpiRamStress.textContent = '0 MB';
+      els.kpiElapsed.textContent = '00:00:00';
+      els.kpiRemaining.textContent = settings.durationMin > 0 ? fmtHMS(settings.durationMin * 60) : '∞';
+      els.kpiPoints.textContent = '0';
+    }
+
+    function updateLiveKPIs(latest) {
+      const pts = state.points;
+      let peakTemp = latest.temp;
+      let sumTemp = 0;
+      let sumCpu = 0;
+      let minFreq = latest.freq || 2400;
+
+      if (pts.length > 0) {
+        peakTemp = -Infinity;
+        minFreq = Infinity;
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          if (p.temp > peakTemp) peakTemp = p.temp;
+          sumTemp += p.temp;
+          sumCpu += p.cpu;
+          if (p.freq > 0 && p.freq < minFreq) minFreq = p.freq;
+        }
+        if (minFreq === Infinity) minFreq = latest.freq;
+      } else {
+        sumTemp = latest.temp;
+        sumCpu = latest.cpu;
+      }
+
+      const count = Math.max(1, pts.length);
+      const avgTemp = sumTemp / count;
+      const avgCpu = sumCpu / count;
+      const margin = settings.hardTemp - latest.temp;
+
+      // Temp Card
+      els.kpiTempCur.textContent = latest.temp.toFixed(1);
+      els.kpiTempPeak.textContent = `${peakTemp.toFixed(1)}°C`;
+      els.kpiTempAvg.textContent = `${avgTemp.toFixed(1)}°C`;
+      els.kpiTempMargin.textContent = `${margin >= 0 ? '+' : ''}${margin.toFixed(1)}°C`;
+
+      if (latest.temp >= settings.hardTemp) {
+        els.kpiTempBadge.textContent = 'HARD THROTTLE';
+        els.kpiTempBadge.className = 'kpi-badge crit';
+      } else if (latest.temp >= settings.softTemp) {
+        els.kpiTempBadge.textContent = 'SOFT THROTTLE';
+        els.kpiTempBadge.className = 'kpi-badge warn';
+      } else {
+        els.kpiTempBadge.textContent = 'NOMINAL';
+        els.kpiTempBadge.className = 'kpi-badge ok';
+      }
+
+      // CPU Card
+      els.kpiCpuCur.textContent = latest.cpu.toFixed(1);
+      els.kpiCpuAvg.textContent = `${avgCpu.toFixed(1)}%`;
+      els.kpiCpuTarget.textContent = `${latest.target}%`;
+      els.kpiWorkersActive.textContent = `${latest.workers}/${settings.threads}`;
+      els.kpiCpuBadge.textContent = state.mode === 'IMPORTED' ? 'IMPORTED' : settings.profile.toUpperCase();
+
+      // Clock Card
+      els.kpiFreqCur.textContent = latest.freq ? Math.round(latest.freq) : '----';
+      els.kpiFreqMin.textContent = minFreq ? Math.round(minFreq) : '----';
+      els.kpiThrottleTime.textContent = fmtMS(state.throttleSec);
+      els.kpiThrottleCount.textContent = String(state.throttleEvents);
+      els.kpiClockBadge.textContent = latest.temp >= settings.softTemp ? 'THROTTLING' : 'FULL CLOCK';
+      els.kpiClockBadge.className = 'kpi-badge ' + (latest.temp >= settings.softTemp ? 'warn' : 'ok');
+
+      // RAM Card
+      els.kpiRamCur.textContent = latest.ram.toFixed(1);
+      els.kpiLoad1m.textContent = Number(latest.load1m || 0).toFixed(2);
+      els.kpiRamStress.textContent = `${latest.ramStressMb || 0} MB`;
+      els.kpiRamBadge.textContent = `STRESS: ${latest.ramStressMb || 0} MB`;
+
+      // Session Card
+      els.kpiElapsed.textContent = fmtHMS(state.elapsedSec);
+      if (state.mode === 'IMPORTED') {
+        els.kpiRemaining.textContent = 'DONE';
+      } else if (settings.durationMin > 0) {
+        els.kpiRemaining.textContent = fmtHMS(Math.max(0, settings.durationMin * 60 - state.elapsedSec));
+      } else {
+        els.kpiRemaining.textContent = '∞';
+      }
+      els.kpiPoints.textContent = pts.length.toLocaleString();
+      els.kpiSampleRate.textContent = `${settings.sampleIntervalSec}s`;
+    }
+
+    function renderCoreBars(cores, source) {
+      els.coreSourceTag.textContent = source || 'SIM';
+      const arr = (cores && cores.length) ? cores : [0, 0, 0, 0];
+      els.coreBarsContainer.innerHTML = arr.map((val, i) => `
+        <div>
+          <div class="core-row-top">
+            <span class="mono">Core ${i}</span>
+            <span class="mono" style="color:var(--text-primary); font-weight:700;">${Number(val).toFixed(1)}%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${Math.min(100, Math.max(0, val))}%;"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* =================================================================
+       10. HIGH-DPI INTERACTIVE CANVAS CHART (60 FPS Decimated Rendering)
+       ================================================================= */
+    function getVisibleRange() {
+      const n = state.points.length;
+      if (n === 0) return { start: 0, end: 0 };
+
+      if (state.zoomStartIdx !== null && state.zoomEndIdx !== null) {
+        const s = Math.max(0, Math.min(n - 1, Math.floor(state.zoomStartIdx)));
+        const e = Math.max(s + 1, Math.min(n, Math.ceil(state.zoomEndIdx)));
+        els.chartZoomIndicator.style.display = 'inline-block';
+        return { start: s, end: e };
+      }
+
+      els.chartZoomIndicator.style.display = 'none';
+      if (state.chartWindowSec > 0 && n > 1) {
+        const maxElapsed = state.points[n - 1].elapsed;
+        const minElapsed = maxElapsed - state.chartWindowSec;
+        let s = 0;
+        for (let i = n - 1; i >= 0; i--) {
+          if (state.points[i].elapsed <= minElapsed) {
+            s = i;
+            break;
+          }
+        }
+        return { start: s, end: n };
+      }
+      return { start: 0, end: n };
+    }
+
+    function drawChart() {
+      const canvas = els.canvas;
+      const rect = els.chartWrap.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      const width = Math.floor(rect.width - 28);
+      const height = Math.floor(rect.height - 24);
+      if (canvas.width !== width * dpr || canvas.height !== height * dpr) {
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+      }
+
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+
+      const cs = getComputedStyle(document.documentElement);
+      const colGrid = cs.getPropertyValue('--chart-grid').trim();
+      const colText = cs.getPropertyValue('--chart-text').trim();
+      const colTemp = cs.getPropertyValue('--accent-amber').trim();
+      const colCpu = cs.getPropertyValue('--accent-cyan').trim();
+      const colFreq = cs.getPropertyValue('--accent-emerald').trim();
+      const colTarget = cs.getPropertyValue('--accent-violet').trim();
+      const colRed = cs.getPropertyValue('--accent-red').trim();
+
+      const pad = { top: 18, right: 56, bottom: 30, left: 52 };
+      const plotW = Math.max(40, width - pad.left - pad.right);
+      const plotH = Math.max(40, height - pad.top - pad.bottom);
+
+      const minTemp = 20, maxTemp = 95;
+      const yTemp = (t) => pad.top + plotH - ((Math.max(minTemp, Math.min(maxTemp, t)) - minTemp) / (maxTemp - minTemp)) * plotH;
+      const yPct = (p) => pad.top + plotH - (Math.max(0, Math.min(100, p)) / 100) * plotH;
+      const yFreq = (f) => pad.top + plotH - (Math.max(600, Math.min(2600, f)) - 600) / 2000 * plotH;
+
+      // Grid & Horizontal Axes Labels
+      ctx.font = '11px ' + cs.getPropertyValue('--font-mono');
+      ctx.lineWidth = 1;
+
+      const tempTicks = [20, 35, 50, 65, 80, 95];
+      tempTicks.forEach((t) => {
+        const y = Math.round(yTemp(t)) + 0.5;
+        ctx.strokeStyle = colGrid;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + plotW, y);
+        ctx.stroke();
+
+        ctx.fillStyle = colTemp;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${t}°C`, pad.left - 8, y);
+      });
+
+      const pctTicks = [0, 25, 50, 75, 100];
+      pctTicks.forEach((p) => {
+        const y = Math.round(yPct(p)) + 0.5;
+        ctx.fillStyle = colCpu;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${p}%`, pad.left + plotW + 8, y);
+      });
+
+      // Reference Threshold Lines (Soft 80°C, Hard 85°C, Cutoff)
+      const drawRefLine = (tempVal, color, label) => {
+        const y = Math.round(yTemp(tempVal)) + 0.5;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(pad.left + plotW, y);
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.font = 'bold 10px ' + cs.getPropertyValue('--font-mono');
+        ctx.textAlign = 'right';
+        ctx.fillText(label, pad.left + plotW - 6, y - 6);
+        ctx.restore();
+      };
+
+      drawRefLine(settings.softTemp, colTemp, `SOFT ${settings.softTemp}°C`);
+      drawRefLine(settings.hardTemp, colRed, `HARD ${settings.hardTemp}°C`);
+      if (settings.cutoffEnabled && settings.cutoffTemp !== settings.softTemp && settings.cutoffTemp !== settings.hardTemp) {
+        drawRefLine(settings.cutoffTemp, colTarget, `CUTOFF ${settings.cutoffTemp}°C`);
+      }
+
+      const { start, end } = getVisibleRange();
+      const count = end - start;
+
+      if (count < 2) {
+        ctx.fillStyle = colText;
+        ctx.font = '13px ' + cs.getPropertyValue('--font-sans');
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Press "Start" to begin live Pi 5 stress test & telemetry recording (or import a CSV)', pad.left + plotW / 2, pad.top + plotH / 2);
+        return;
+      }
+
+      // Decimate points if > 1600 in view for 60fps multi-hour performance
+      const step = Math.max(1, Math.floor(count / 1400));
+      const viewPts = [];
+      for (let i = start; i < end; i += step) {
+        viewPts.push(state.points[i]);
+      }
+      if (viewPts[viewPts.length - 1] !== state.points[end - 1]) {
+        viewPts.push(state.points[end - 1]);
+      }
+
+      const xFor = (i) => pad.left + (i / Math.max(1, viewPts.length - 1)) * plotW;
+
+      // Shaded vertical bands for THERMAL_PAUSE or THROTTLED
+      for (let i = 0; i < viewPts.length - 1; i++) {
+        const st = viewPts[i].state;
+        if (st === 'THERMAL_PAUSE' || st === 'THROTTLED') {
+          const x1 = xFor(i);
+          const x2 = xFor(i + 1);
+          ctx.fillStyle = st === 'THERMAL_PAUSE' ? 'rgba(239, 68, 68, 0.14)' : 'rgba(245, 158, 11, 0.08)';
+          ctx.fillRect(x1, pad.top, Math.max(1.5, x2 - x1), plotH);
+        }
+      }
+
+      // X-axis time labels
+      ctx.fillStyle = colText;
+      ctx.font = '11px ' + cs.getPropertyValue('--font-mono');
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      const xTickCount = Math.min(8, Math.max(3, Math.floor(plotW / 110)));
+      for (let t = 0; t <= xTickCount; t++) {
+        const idx = Math.min(viewPts.length - 1, Math.round((t / xTickCount) * (viewPts.length - 1)));
+        const x = xFor(idx);
+        const p = viewPts[idx];
+        ctx.fillText(fmtHMS(p.elapsed), x, pad.top + plotH + 8);
+      }
+
+      // Series Line Drawer
+      const drawLine = (accessor, yFn, color, lineW, dashed = false, fillGrad = false) => {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineW;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        if (dashed) ctx.setLineDash([5, 4]);
+
+        ctx.beginPath();
+        for (let i = 0; i < viewPts.length; i++) {
+          const x = xFor(i);
+          const y = yFn(accessor(viewPts[i]));
+          if (i === 0) {
+            ctx.moveTo(x, y);
+          } else if (settings.smoothCurves && viewPts.length < 400) {
+            const px = xFor(i - 1);
+            const py = yFn(accessor(viewPts[i - 1]));
+            const cx = (px + x) / 2;
+            ctx.quadraticCurveTo(px, py, cx, (py + y) / 2);
+            if (i === viewPts.length - 1) ctx.lineTo(x, y);
+          } else {
+            ctx.lineTo(x, y);
+          }
+        }
+        ctx.stroke();
+
+        if (fillGrad) {
+          ctx.lineTo(xFor(viewPts.length - 1), pad.top + plotH);
+          ctx.lineTo(xFor(0), pad.top + plotH);
+          ctx.closePath();
+          const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + plotH);
+          grad.addColorStop(0, color + '33');
+          grad.addColorStop(1, color + '00');
+          ctx.fillStyle = grad;
+          ctx.fill();
+        }
+        ctx.restore();
+      };
+
+      // Draw Target Load (dashed violet)
+      if (state.visibleSeries.target && settings.showTarget) {
+        drawLine((p) => p.target, yPct, colTarget, 1.5, true, false);
+      }
+      // Draw Clock Freq (emerald)
+      if (state.visibleSeries.freq && settings.showFreq) {
+        drawLine((p) => p.freq, yFreq, colFreq, 1.6, false, false);
+      }
+      // Draw CPU % (cyan)
+      if (state.visibleSeries.cpu) {
+        drawLine((p) => p.cpu, yPct, colCpu, 2.0, false, true);
+      }
+      // Draw Temperature °C (amber, prominent)
+      if (state.visibleSeries.temp) {
+        drawLine((p) => p.temp, yTemp, colTemp, 2.4, false, true);
+      }
+
+      // Hover Crosshair
+      if (state.hoverIdx !== null && state.hoverIdx >= 0 && state.hoverIdx < viewPts.length) {
+        const hp = viewPts[state.hoverIdx];
+        const hx = xFor(state.hoverIdx);
+
+        ctx.save();
+        ctx.strokeStyle = colText;
+        ctx.setLineDash([3, 3]);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(hx, pad.top);
+        ctx.lineTo(hx, pad.top + plotH);
+        ctx.stroke();
+        ctx.restore();
+
+        // Highlight dots
+        const dot = (y, col) => {
+          ctx.beginPath();
+          ctx.arc(hx, y, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = col;
+          ctx.fill();
+          ctx.strokeStyle = '#0b0f17';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        };
+        if (state.visibleSeries.temp) dot(yTemp(hp.temp), colTemp);
+        if (state.visibleSeries.cpu) dot(yPct(hp.cpu), colCpu);
+        if (state.visibleSeries.freq && settings.showFreq) dot(yFreq(hp.freq), colFreq);
+
+        // Update floating tooltip
+        els.tooltip.style.display = 'block';
+        const timeShort = hp.ts.slice(11, 19);
+        els.tooltip.innerHTML = `
+          <div class="tt-head">
+            <span class="mono">${timeShort}</span>
+            <span class="mono">+${fmtHMS(hp.elapsed)}</span>
+          </div>
+          <div class="tt-row"><span class="tt-key"><span class="tt-dot" style="background:var(--accent-amber)"></span>Temp</span><strong class="mono">${hp.temp.toFixed(1)} °C</strong></div>
+          <div class="tt-row"><span class="tt-key"><span class="tt-dot" style="background:var(--accent-cyan)"></span>CPU Usage</span><strong class="mono">${hp.cpu.toFixed(1)} %</strong></div>
+          <div class="tt-row"><span class="tt-key"><span class="tt-dot" style="background:var(--accent-emerald)"></span>Clock</span><strong class="mono">${hp.freq} MHz</strong></div>
+          <div class="tt-row"><span class="tt-key"><span class="tt-dot" style="background:var(--accent-violet)"></span>RAM / Target</span><strong class="mono">${hp.ram.toFixed(1)}% / ${hp.target}%</strong></div>
+          <div class="tt-row" style="margin-top:5px; padding-top:4px; border-top:1px solid var(--border);"><span class="tt-key">State</span><span class="state-chip state-${hp.state}">${hp.state}</span></div>
+        `;
+
+        const ttW = els.tooltip.offsetWidth || 220;
+        const leftPos = (hx + 18 + ttW > width) ? Math.max(10, hx - ttW - 14) : (hx + 18);
+        els.tooltip.style.left = `${leftPos + 14}px`;
+        els.tooltip.style.top = `18px`;
+      } else {
+        els.tooltip.style.display = 'none';
+      }
+
+      // Store viewPts count for mouse mapping
+      canvas._viewMeta = { pad, plotW, viewCount: viewPts.length, start, end };
+    }
+
+    // Chart Pan, Zoom, & Hover Interactions
+    let isDraggingChart = false;
+    let dragStartX = 0;
+    let dragStartRange = null;
+
+    els.canvas.addEventListener('mousemove', (e) => {
+      const meta = els.canvas._viewMeta;
+      if (!meta || meta.viewCount < 2) return;
+      const rect = els.canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+
+      if (isDraggingChart && dragStartRange) {
+        const dx = x - dragStartX;
+        const span = dragStartRange.end - dragStartRange.start;
+        const shift = Math.round((-dx / meta.plotW) * span);
+        let ns = dragStartRange.start + shift;
+        let ne = dragStartRange.end + shift;
+        if (ns < 0) { ne -= ns; ns = 0; }
+        if (ne > state.points.length) { ns -= (ne - state.points.length); ne = state.points.length; }
+        state.zoomStartIdx = Math.max(0, ns);
+        state.zoomEndIdx = Math.min(state.points.length, ne);
+        drawChart();
+        return;
+      }
+
+      const rel = (x - meta.pad.left) / meta.plotW;
+      if (rel >= 0 && rel <= 1) {
+        state.hoverIdx = Math.round(rel * (meta.viewCount - 1));
+        drawChart();
+      } else if (state.hoverIdx !== null) {
+        state.hoverIdx = null;
+        drawChart();
+      }
+    });
+
+    els.canvas.addEventListener('mouseleave', () => {
+      isDraggingChart = false;
+      state.hoverIdx = null;
+      drawChart();
+    });
+
+    els.canvas.addEventListener('mousedown', (e) => {
+      const meta = els.canvas._viewMeta;
+      if (!meta || state.points.length < 4) return;
+      isDraggingChart = true;
+      dragStartX = e.clientX - els.canvas.getBoundingClientRect().left;
+      dragStartRange = getVisibleRange();
+    });
+
+    window.addEventListener('mouseup', () => { isDraggingChart = false; });
+
+    els.canvas.addEventListener('wheel', (e) => {
+      if (state.points.length < 6) return;
+      e.preventDefault();
+      const { start, end } = getVisibleRange();
+      const span = end - start;
+      const factor = e.deltaY < 0 ? 0.78 : 1.28;
+      const newSpan = Math.max(10, Math.min(state.points.length, Math.round(span * factor)));
+      const center = (start + end) / 2;
+      let ns = Math.round(center - newSpan / 2);
+      let ne = ns + newSpan;
+      if (ns < 0) { ne -= ns; ns = 0; }
+      if (ne > state.points.length) { ns = Math.max(0, state.points.length - newSpan); ne = state.points.length; }
+      if (newSpan >= state.points.length) {
+        state.zoomStartIdx = null;
+        state.zoomEndIdx = null;
+      } else {
+        state.zoomStartIdx = ns;
+        state.zoomEndIdx = ne;
+      }
+      drawChart();
+    }, { passive: false });
+
+    /* =================================================================
+       11. DATA SERIES TABLE (Filter, Sort, Pagination, Jump to Peak)
+       ================================================================= */
+    function getFilteredSortedPoints() {
+      const stFilter = els.filterState.value;
+      const q = els.filterSearch.value.trim().toLowerCase();
+
+      let list = state.points;
+      if (stFilter !== 'ALL') {
+        list = list.filter((p) => {
+          if (stFilter === 'THROTTLED') return p.temp >= settings.softTemp || p.state === 'THROTTLED';
+          return p.state === stFilter;
+        });
+      }
+      if (q) {
+        list = list.filter((p) =>
+          p.ts.toLowerCase().includes(q) ||
+          String(p.temp).includes(q) ||
+          String(p.cpu).includes(q) ||
+          p.state.toLowerCase().includes(q)
+        );
+      }
+
+      const key = state.tableSortKey;
+      const dir = state.tableSortDir === 'asc' ? 1 : -1;
+      return [...list].sort((a, b) => {
+        if (a[key] < b[key]) return -1 * dir;
+        if (a[key] > b[key]) return 1 * dir;
+        return 0;
+      });
+    }
+
+    function renderDataTable() {
+      const filtered = getFilteredSortedPoints();
+      const total = filtered.length;
+      const totalPages = Math.max(1, Math.ceil(total / state.tablePageSize));
+      if (state.tablePage > totalPages) state.tablePage = totalPages;
+
+      els.tableTotalCount.textContent = state.points.length.toLocaleString();
+      els.tableShowingCount.textContent = total.toLocaleString();
+      els.pageInfo.textContent = `Page ${state.tablePage} of ${totalPages}`;
+
+      els.btnPageFirst.disabled = state.tablePage <= 1;
+      els.btnPagePrev.disabled = state.tablePage <= 1;
+      els.btnPageNext.disabled = state.tablePage >= totalPages;
+      els.btnPageLast.disabled = state.tablePage >= totalPages;
+
+      if (total === 0) {
+        els.dataTableBody.innerHTML = `<tr><td colspan="10" style="text-align:center; padding:28px; color:var(--text-muted);">No matching data points.</td></tr>`;
+        return;
+      }
+
+      let peakIdx = -1, peakVal = -Infinity;
+      for (const p of state.points) {
+        if (p.temp > peakVal) { peakVal = p.temp; peakIdx = p.idx; }
+      }
+
+      const start = (state.tablePage - 1) * state.tablePageSize;
+      const slice = filtered.slice(start, start + state.tablePageSize);
+
+      els.dataTableBody.innerHTML = slice.map((p) => `
+        <tr class="${p.idx === peakIdx ? 'peak-row' : ''}">
+          <td class="mono">${p.idx}</td>
+          <td class="mono">${p.ts.replace('T', ' ').slice(0, 19)}</td>
+          <td class="mono">${fmtHMS(p.elapsed)}</td>
+          <td class="mono" style="font-weight:700; color:${p.temp >= settings.hardTemp ? 'var(--accent-red)' : (p.temp >= settings.softTemp ? 'var(--accent-amber)' : 'inherit')};">${p.temp.toFixed(2)}</td>
+          <td class="mono">${p.cpu.toFixed(1)}</td>
+          <td class="mono">${p.freq}</td>
+          <td class="mono">${p.ram.toFixed(1)}</td>
+          <td class="mono">${p.target}</td>
+          <td><span class="state-chip state-${p.state}">${p.state}</span></td>
+          <td class="mono">${p.source}</td>
+        </tr>
+      `).join('');
+    }
+
+    /* =================================================================
+       12. CSV EXPORT & IMPORT
+       ================================================================= */
+    function exportCsv() {
+      if (!state.points.length) {
+        toast('No data points to export yet.', 'warn');
+        return;
+      }
+      const header = 'timestamp_iso,elapsed_sec,temp_c,cpu_pct,freq_mhz,ram_pct,ram_stress_mb,load_target_pct,workers,state,source';
+      const rows = state.points.map((p) =>
+        `${p.ts},${p.elapsed},${p.temp.toFixed(2)},${p.cpu.toFixed(1)},${p.freq},${p.ram.toFixed(1)},${p.ramStressMb || 0},${p.target},${p.workers},${p.state},${p.source}`
+      );
+      const csv = [header, ...rows].join('\n');
+      const now = new Date();
+      const stamp = now.toISOString().replace(/[-:T]/g, '').slice(0, 15);
+      downloadFile(`pi5-stress-${stamp}.csv`, csv, 'text/csv;charset=utf-8;');
+      toast(`Exported ${state.points.length} data points to CSV.`, 'ok');
+    }
+
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function importCsvFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const text = String(e.target.result || '').trim();
+          const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+          if (lines.length < 2) throw new Error('CSV has no data rows.');
+
+          const headers = lines[0].split(',').map((h) => h.trim().toLowerCase());
+          const col = (name, fallbackIdx) => {
+            const i = headers.indexOf(name);
+            return i >= 0 ? i : fallbackIdx;
+          };
+
+          const iTs = col('timestamp_iso', 0);
+          const iEl = col('elapsed_sec', 1);
+          const iTemp = col('temp_c', 2);
+          const iCpu = col('cpu_pct', 3);
+          const iFreq = col('freq_mhz', 4);
+          const iRam = col('ram_pct', 5);
+          const iRamS = col('ram_stress_mb', 6);
+          const iTgt = col('load_target_pct', 7);
+          const iWrk = col('workers', 8);
+          const iSt = col('state', 9);
+          const iSrc = col('source', 10);
+
+          const imported = [];
+          let throttleSec = 0;
+          let throttleEvents = 0;
+          let prevThrot = false;
+
+          for (let r = 1; r < lines.length; r++) {
+            const c = lines[r].split(',');
+            if (c.length < 4) continue;
+            const temp = parseFloat(c[iTemp]);
+            const cpu = parseFloat(c[iCpu]);
+            if (Number.isNaN(temp) || Number.isNaN(cpu)) continue;
+
+            const elapsed = parseFloat(c[iEl]) || (r - 1);
+            const pt = {
+              idx: imported.length + 1,
+              ts: (c[iTs] || new Date().toISOString()).trim(),
+              elapsed,
+              temp,
+              cpu,
+              freq: parseInt(c[iFreq], 10) || 0,
+              ram: parseFloat(c[iRam]) || 0,
+              ramStressMb: parseInt(c[iRamS], 10) || 0,
+              target: parseFloat(c[iTgt]) || 0,
+              workers: parseInt(c[iWrk], 10) || 0,
+              load1m: 0,
+              cores: [cpu, cpu, cpu, cpu],
+              state: (c[iSt] || 'RUNNING').trim(),
+              source: (c[iSrc] || 'CSV').trim()
+            };
+
+            const isThrot = pt.temp >= settings.softTemp;
+            if (isThrot) {
+              const dt = imported.length > 0 ? Math.max(1, pt.elapsed - imported[imported.length - 1].elapsed) : 1;
+              throttleSec += dt;
+              if (!prevThrot) throttleEvents++;
+            }
+            prevThrot = isThrot;
+            imported.push(pt);
+          }
+
+          if (!imported.length) throw new Error('No valid numeric telemetry rows found.');
+
+          // Stop any active stress test
+          stopWorkers();
+          releaseRamStress();
+          state.runStatus = 'IDLE';
+          state.mode = 'IMPORTED';
+          state.importedFileName = file.name;
+          state.points = imported;
+          state.elapsedSec = imported[imported.length - 1].elapsed;
+          state.throttleSec = throttleSec;
+          state.throttleEvents = throttleEvents;
+          state.zoomStartIdx = null;
+          state.zoomEndIdx = null;
+          state.chartWindowSec = 0;
+
+          els.tabCountBadge.textContent = `(${imported.length})`;
+          els.importBannerText.textContent = `Viewing Imported CSV Session: ${file.name} (${imported.length.toLocaleString()} points, Duration ${fmtHMS(state.elapsedSec)})`;
+          els.importBanner.classList.add('visible');
+          els.thermalBanner.classList.remove('visible');
+
+          updateConnectionUI();
+          updateRunButtons();
+          updateLiveKPIs(imported[imported.length - 1]);
+          renderCoreBars(imported[imported.length - 1].cores, 'CSV');
+          drawChart();
+          renderDataTable();
+          switchTab('dashboard');
+          addEvent(`Imported CSV "${file.name}" (${imported.length} points).`, 'ok');
+          toast(`Loaded ${imported.length.toLocaleString()} points from ${file.name}`, 'ok');
+        } catch (err) {
+          toast(`CSV import failed: ${err.message}`, 'crit');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function returnToLiveMode() {
+      state.mode = 'LIVE';
+      state.importedFileName = '';
+      state.points = [];
+      state.elapsedSec = 0;
+      state.throttleSec = 0;
+      state.throttleEvents = 0;
+      state.zoomStartIdx = null;
+      state.zoomEndIdx = null;
+      els.importBanner.classList.remove('visible');
+      els.tabCountBadge.textContent = '(0)';
+      updateConnectionUI();
+      resetKPIsDisplay();
+      drawChart();
+      renderDataTable();
+      toast('Returned to Live Telemetry Mode.', 'info');
+    }
+
+    /* =================================================================
+       13. UI SYNC & EVENT BINDINGS
+       ================================================================= */
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', settings.theme);
+      els.btnThemeToggle.innerHTML = settings.theme === 'dark' ? '&#9788;' : '&#9790;';
+      els.setDarkTheme.checked = settings.theme === 'dark';
+      drawChart();
+    }
+
+    function syncUIFromSettings() {
+      // Sidebar
+      els.dashProfile.value = settings.profile;
+      els.profileBadge.textContent = settings.profile.toUpperCase();
+      els.dashThreads.value = settings.threads;
+      els.dashThreadsVal.textContent = `${settings.threads} Thread${settings.threads > 1 ? 's' : ''}`;
+      els.dashLoad.value = settings.targetLoad;
+      els.dashLoadVal.textContent = `${settings.targetLoad}%`;
+      els.dashRam.value = settings.ramMb;
+      els.dashRamVal.textContent = `${settings.ramMb} MB`;
+      els.dashDurationVal.textContent = fmtDurationLabel(settings.durationMin);
+      els.dashCutoffDisp.textContent = `${settings.cutoffTemp}°C`;
+      els.dashResumeDisp.textContent = `${settings.resumeTemp}°C`;
+      els.dashCutoffToggle.checked = settings.cutoffEnabled;
+      els.dashBridgeUrl.value = settings.bridgeUrl;
+
+      const coolingLabels = { active: 'Active Cooler', passive: 'Passive Heatsink', bare: 'Bare Board' };
+      els.sideCoolingVal.textContent = coolingLabels[settings.simCooling] || 'Active Cooler';
+
+      document.querySelectorAll('#durationPills .pill-opt').forEach((btn) => {
+        btn.classList.toggle('active', Number(btn.dataset.min) === settings.durationMin);
+      });
+
+      // Settings tab
+      els.setThreads.value = settings.threads;
+      els.setLoad.value = settings.targetLoad;
+      els.setProfile.value = settings.profile;
+      els.setDurationMin.value = settings.durationMin;
+      els.setRamMb.value = settings.ramMb;
+      els.setSoftTemp.value = settings.softTemp;
+      els.setHardTemp.value = settings.hardTemp;
+      els.setCutoffTemp.value = settings.cutoffTemp;
+      els.setResumeTemp.value = settings.resumeTemp;
+      els.setCutoffEnabled.checked = settings.cutoffEnabled;
+      els.setAudioAlert.checked = settings.audioAlert;
+      els.setBridgeUrl.value = settings.bridgeUrl;
+      els.setSampleInterval.value = String(settings.sampleIntervalSec);
+      els.setSimCooling.value = settings.simCooling;
+      els.setAutoConnect.checked = settings.autoConnect;
+      els.setSmoothCurves.checked = settings.smoothCurves;
+      els.setShowFreq.checked = settings.showFreq;
+      els.setShowTarget.checked = settings.showTarget;
+      els.setDarkTheme.checked = settings.theme === 'dark';
+
+      els.kpiSampleRate.textContent = `${settings.sampleIntervalSec}s`;
+      applyTheme();
+    }
+
+    function restartSamplerTimer() {
+      if (sampleTimer) clearInterval(sampleTimer);
+      sampleTimer = setInterval(collectSample, settings.sampleIntervalSec * 1000);
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.nav-tab').forEach((t) => {
+        const active = t.dataset.tab === tabId;
+        t.classList.toggle('active', active);
+        t.setAttribute('aria-selected', String(active));
+      });
+      document.querySelectorAll('.tab-view').forEach((v) => {
+        v.classList.toggle('active', v.id === `tab-${tabId}`);
+      });
+      if (tabId === 'dashboard') {
+        requestAnimationFrame(drawChart);
+      } else if (tabId === 'dataseries') {
+        renderDataTable();
+      }
+    }
+
+    function bindEvents() {
+      // Tabs
+      document.querySelectorAll('.nav-tab').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+      els.linkToHelp.addEventListener('click', (e) => { e.preventDefault(); switchTab('help'); });
+
+      // Primary Run Controls
+      els.btnStart.addEventListener('click', startSession);
+      els.btnPause.addEventListener('click', togglePauseSession);
+      els.btnStop.addEventListener('click', () => stopSession(false));
+      els.btnReset.addEventListener('click', resetSession);
+      els.btnResumeOverride.addEventListener('click', togglePauseSession);
+      els.btnReturnLive.addEventListener('click', returnToLiveMode);
+
+      // Theme & Connection
+      els.btnThemeToggle.addEventListener('click', () => {
+        settings.theme = settings.theme === 'dark' ? 'light' : 'dark';
+        persistSettings();
+        applyTheme();
+      });
+      els.connPill.addEventListener('click', () => probeBridge(false));
+
+      const applyDashEndpointAndConnect = () => {
+        const raw = els.dashBridgeUrl.value.trim();
+        if (!raw) return;
+        settings.bridgeUrl = parseRemoteEndpoint(raw);
+        persistSettings();
+        syncUIFromSettings();
+        probeBridge(false);
+      };
+      els.btnQuickConnect.addEventListener('click', applyDashEndpointAndConnect);
+      els.dashBridgeUrl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') applyDashEndpointAndConnect();
+      });
+
+      // CSV Export / Import
+      els.btnExportCsv.addEventListener('click', exportCsv);
+      els.btnExportCsv2.addEventListener('click', exportCsv);
+      els.btnImportCsvTop.addEventListener('click', () => els.csvFileInput.click());
+      els.csvDropzone.addEventListener('click', () => els.csvFileInput.click());
+      els.csvFileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          importCsvFile(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+
+      els.csvDropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        els.csvDropzone.classList.add('dragover');
+      });
+      els.csvDropzone.addEventListener('dragleave', () => els.csvDropzone.classList.remove('dragover'));
+      els.csvDropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        els.csvDropzone.classList.remove('dragover');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          importCsvFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      // Sidebar Quick Stress Controls
+      els.dashProfile.addEventListener('change', () => {
+        settings.profile = els.dashProfile.value;
+        persistSettings();
+        syncUIFromSettings();
+      });
+      els.dashThreads.addEventListener('input', () => {
+        settings.threads = Number(els.dashThreads.value);
+        els.dashThreadsVal.textContent = `${settings.threads} Thread${settings.threads > 1 ? 's' : ''}`;
+      });
+      els.dashThreads.addEventListener('change', () => {
+        persistSettings();
+        syncUIFromSettings();
+        if (state.runStatus === 'RUNNING') startWorkers(computeDynamicTargetLoad());
+      });
+      els.dashLoad.addEventListener('input', () => {
+        settings.targetLoad = Number(els.dashLoad.value);
+        els.dashLoadVal.textContent = `${settings.targetLoad}%`;
+        if (state.runStatus === 'RUNNING') updateWorkersLoad(computeDynamicTargetLoad());
+      });
+      els.dashLoad.addEventListener('change', () => { persistSettings(); syncUIFromSettings(); });
+      els.dashRam.addEventListener('input', () => {
+        settings.ramMb = Number(els.dashRam.value);
+        els.dashRamVal.textContent = `${settings.ramMb} MB`;
+      });
+      els.dashRam.addEventListener('change', () => {
+        persistSettings();
+        syncUIFromSettings();
+        if (state.runStatus === 'RUNNING') applyRamStress(settings.ramMb);
+      });
+      els.dashCutoffToggle.addEventListener('change', () => {
+        settings.cutoffEnabled = els.dashCutoffToggle.checked;
+        persistSettings();
+        syncUIFromSettings();
+        drawChart();
+      });
+
+      document.querySelectorAll('#durationPills .pill-opt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          settings.durationMin = Number(btn.dataset.min);
+          persistSettings();
+          syncUIFromSettings();
+        });
+      });
+
+      // Chart Window & Legend Toggles
+      document.querySelectorAll('#windowSelector .seg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#windowSelector .seg-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.chartWindowSec = Number(btn.dataset.win);
+          state.zoomStartIdx = null;
+          state.zoomEndIdx = null;
+          drawChart();
+        });
+      });
+
+      els.btnResetZoom.addEventListener('click', () => {
+        state.zoomStartIdx = null;
+        state.zoomEndIdx = null;
+        drawChart();
+      });
+
+      document.querySelectorAll('.legend-item').forEach((item) => {
+        item.addEventListener('click', () => {
+          const s = item.dataset.series;
+          state.visibleSeries[s] = !state.visibleSeries[s];
+          item.classList.toggle('muted', !state.visibleSeries[s]);
+          drawChart();
+        });
+      });
+
+      els.btnClearLog.addEventListener('click', () => {
+        state.events = [];
+        renderEvents();
+      });
+
+      // Data Table Events
+      els.filterState.addEventListener('change', () => { state.tablePage = 1; renderDataTable(); });
+      els.filterSearch.addEventListener('input', () => { state.tablePage = 1; renderDataTable(); });
+
+      document.querySelectorAll('table.data-table th[data-sort]').forEach((th) => {
+        th.addEventListener('click', () => {
+          const k = th.dataset.sort;
+          if (state.tableSortKey === k) {
+            state.tableSortDir = state.tableSortDir === 'asc' ? 'desc' : 'asc';
+          } else {
+            state.tableSortKey = k;
+            state.tableSortDir = 'desc';
+          }
+          renderDataTable();
+        });
+      });
+
+      els.btnJumpPeak.addEventListener('click', () => {
+        if (!state.points.length) return;
+        els.filterState.value = 'ALL';
+        els.filterSearch.value = '';
+        state.tableSortKey = 'temp';
+        state.tableSortDir = 'desc';
+        state.tablePage = 1;
+        renderDataTable();
+        toast('Sorted by Peak Temperature.', 'info');
+      });
+
+      els.btnPageFirst.addEventListener('click', () => { state.tablePage = 1; renderDataTable(); });
+      els.btnPagePrev.addEventListener('click', () => { state.tablePage = Math.max(1, state.tablePage - 1); renderDataTable(); });
+      els.btnPageNext.addEventListener('click', () => { state.tablePage++; renderDataTable(); });
+      els.btnPageLast.addEventListener('click', () => {
+        const total = getFilteredSortedPoints().length;
+        state.tablePage = Math.max(1, Math.ceil(total / state.tablePageSize));
+        renderDataTable();
+      });
+
+      // Settings Save / Reset
+      els.btnSaveSettings.addEventListener('click', () => {
+        const prevInterval = settings.sampleIntervalSec;
+        settings.threads = Math.max(1, Math.min(8, Number(els.setThreads.value) || 4));
+        settings.targetLoad = Math.max(10, Math.min(100, Number(els.setLoad.value) || 100));
+        settings.profile = els.setProfile.value;
+        settings.durationMin = Math.max(0, Number(els.setDurationMin.value) || 0);
+        settings.ramMb = Math.max(0, Math.min(2048, Number(els.setRamMb.value) || 0));
+        settings.softTemp = Number(els.setSoftTemp.value) || 80;
+        settings.hardTemp = Number(els.setHardTemp.value) || 85;
+        settings.cutoffTemp = Number(els.setCutoffTemp.value) || 82;
+        settings.resumeTemp = Math.min(settings.cutoffTemp - 2, Number(els.setResumeTemp.value) || 72);
+        settings.cutoffEnabled = els.setCutoffEnabled.checked;
+        settings.audioAlert = els.setAudioAlert.checked;
+        settings.bridgeUrl = parseRemoteEndpoint(els.setBridgeUrl.value.trim()) || DEFAULT_SETTINGS.bridgeUrl;
+        settings.sampleIntervalSec = Number(els.setSampleInterval.value) || 1;
+        settings.simCooling = els.setSimCooling.value;
+        settings.autoConnect = els.setAutoConnect.checked;
+        settings.smoothCurves = els.setSmoothCurves.checked;
+        settings.showFreq = els.setShowFreq.checked;
+        settings.showTarget = els.setShowTarget.checked;
+        settings.theme = els.setDarkTheme.checked ? 'dark' : 'light';
+
+        persistSettings();
+        syncUIFromSettings();
+        if (prevInterval !== settings.sampleIntervalSec) restartSamplerTimer();
+        if (state.runStatus === 'RUNNING') {
+          startWorkers(computeDynamicTargetLoad());
+          applyRamStress(settings.ramMb);
+        }
+        drawChart();
+        toast('Settings saved & applied.', 'ok');
+      });
+
+      els.btnResetDefaults.addEventListener('click', () => {
+        settings = { ...DEFAULT_SETTINGS };
+        persistSettings();
+        syncUIFromSettings();
+        restartSamplerTimer();
+        toast('Restored Raspberry Pi 5 defaults.', 'info');
+      });
+
+      // Help Tab: Switchable Local / Remote Mode & Copy/Download Actions
+      document.querySelectorAll('#helpModeSwitch .seg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setHelpMode(btn.dataset.helpMode));
+      });
+
+      els.btnDownloadPy.addEventListener('click', () => {
+        const host = getActiveHelpBindHost();
+        downloadFile('pi5_telemetry.py', getPythonBridgeScript(host), 'text/x-python;charset=utf-8;');
+        toast(`Downloaded pi5_telemetry.py (bound to ${host})`, 'ok');
+      });
+
+      els.btnCopyPy.addEventListener('click', () => {
+        const host = getActiveHelpBindHost();
+        copyTextToClipboard(getPythonBridgeScript(host), `Copied pi5_telemetry.py (${host}) to clipboard!`);
+      });
+
+      els.btnCopyOneLinerLocal.addEventListener('click', () => {
+        copyTextToClipboard(getPythonOneLiner('127.0.0.1'), 'Copied Local (127.0.0.1) one-liner to clipboard!');
+      });
+
+      els.btnCopyOneLinerRemote.addEventListener('click', () => {
+        copyTextToClipboard(getPythonOneLiner('0.0.0.0'), 'Copied Remote LAN (0.0.0.0) one-liner to clipboard!');
+      });
+
+      // Generic inline command copy buttons in Help tab
+      document.querySelectorAll('[data-copy-cmd]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          copyTextToClipboard(btn.dataset.copyCmd, 'Command copied to clipboard!');
+        });
+      });
+
+      // Remote IP Quick Apply helper
+      els.helpRemoteIpInput.addEventListener('input', () => {
+        const url = parseRemoteEndpoint(els.helpRemoteIpInput.value) || 'http://192.168.1.50:8765/metrics';
+        els.helpRemotePreviewUrl.textContent = url;
+      });
+
+      const applyRemoteIp = () => {
+        const url = parseRemoteEndpoint(els.helpRemoteIpInput.value);
+        if (!url) {
+          toast('Please enter your Pi 5 LAN IP address (e.g., 192.168.1.50).', 'warn');
+          els.helpRemoteIpInput.focus();
+          return;
+        }
+        settings.bridgeUrl = url;
+        persistSettings();
+        syncUIFromSettings();
+        addEvent(`Updated telemetry endpoint to ${url}.`, 'info');
+        probeBridge(false);
+      };
+      els.btnApplyRemoteIp.addEventListener('click', applyRemoteIp);
+      els.helpRemoteIpInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') applyRemoteIp();
+      });
+
+      // Responsive Canvas Resize
+      window.addEventListener('resize', () => requestAnimationFrame(drawChart));
+    }
+
+    /* =================================================================
+       14. BOOTSTRAP APPLICATION
+       ================================================================= */
+    function init() {
+      els.headerHwCores.textContent = `${navigator.hardwareConcurrency || 4} Logical Cores`;
+      els.oneLinerBoxLocal.textContent = getPythonOneLiner('127.0.0.1');
+      els.oneLinerBoxRemote.textContent = getPythonOneLiner('0.0.0.0');
+
+      // Auto-select Remote Help view if saved bridgeUrl is a non-loopback LAN address
+      const isNonLocalUrl = settings.bridgeUrl &&
+        !/127\.0\.0\.1|localhost/i.test(settings.bridgeUrl);
+      setHelpMode(isNonLocalUrl ? 'remote' : 'local');
+
+      if (isNonLocalUrl) {
+        const match = settings.bridgeUrl.match(/^https?:\/\/([^/]+)/i);
+        if (match && match[1]) {
+          els.helpRemoteIpInput.value = match[1].replace(/:8765$/, '');
+          els.helpRemotePreviewUrl.textContent = settings.bridgeUrl;
+        }
+      }
+
+      syncUIFromSettings();
+      resetKPIsDisplay();
+      renderCoreBars([4, 5, 3, 4], 'SIM');
+      bindEvents();
+      updateConnectionUI();
+      updateRunButtons();
+      addEvent('Pi5 Thermal & Stress Bench initialized. Ready to test.', 'info');
+
+      if (settings.autoConnect) {
+        probeBridge(true);
+      }
+
+      // Initial idle sample & start telemetry loop
+      collectSample();
+      restartSamplerTimer();
+    }
+
+    window.addEventListener('load', init);
+  })();
+  </script>
+</body>
+</html>
