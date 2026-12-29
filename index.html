@@ -1046,6 +1046,12 @@
       color: var(--text-primary);
     }
 
+    .callout-ok {
+      background: var(--accent-emerald-soft);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: var(--text-primary);
+    }
+
     .callout-title {
       font-weight: 700;
       margin-bottom: 4px;
@@ -1054,13 +1060,9 @@
       gap: 6px;
     }
 
-    .callout-warn .callout-title {
-      color: var(--accent-amber);
-    }
-
-    .callout-info .callout-title {
-      color: var(--accent-cyan);
-    }
+    .callout-warn .callout-title { color: var(--accent-amber); }
+    .callout-info .callout-title { color: var(--accent-cyan); }
+    .callout-ok .callout-title { color: var(--accent-emerald); }
 
     .code-row-head {
       display: flex;
@@ -1561,13 +1563,13 @@
                   <div id="sideSourceVal" class="stat-mini-val mono" style="color:var(--accent-amber);">SIMULATED</div>
                 </div>
                 <div class="stat-mini-box">
-                  <div class="stat-mini-label">Sim Cooling Model</div>
+                  <div class="stat-mini-label">Stress Target</div>
                   <div id="sideCoolingVal" class="stat-mini-val">Active Cooler</div>
                 </div>
               </div>
 
               <div style="margin-top: 10px; font-size: 11.5px; color: var(--text-secondary);">
-                Need live <span class="mono">/sys/class/thermal</span> readings (local or over LAN)? Open the
+                Need live <span class="mono">/sys/class/thermal</span> readings &amp; remote Pi 5 stress control? Open the
                 <a href="#" id="linkToHelp" style="color:var(--accent-cyan); font-weight:600; text-decoration:none;">Pi 5 Setup &amp; Help</a>
                 tab to launch the zero-dependency Python 3 bridge.
               </div>
@@ -1694,7 +1696,7 @@
             <div class="control-group">
               <label class="control-label-row"><span>RAM Stress Allocation (MB)</span></label>
               <input type="number" id="setRamMb" min="0" max="2048" step="128" value="0" />
-              <div class="help-hint">Allocates &amp; touches Uint8Array buffers (0&ndash;2048 MB). Safely freed on Stop.</div>
+              <div class="help-hint">Allocates &amp; touches memory buffers (0&ndash;2048 MB) on the Pi 5 (or local browser in Sim Mode). Safely freed on Stop.</div>
             </div>
           </div>
         </div>
@@ -1841,7 +1843,7 @@
       <div class="help-grid">
         <div class="panel">
           <div class="panel-header">
-            <div class="panel-title">Setting Up Live Hardware Telemetry on Raspberry Pi 5 (Ubuntu)</div>
+            <div class="panel-title">Setting Up Live Hardware Telemetry &amp; Stress on Raspberry Pi 5 (Ubuntu)</div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button id="btnDownloadPy" class="btn btn-sm btn-primary">&#8681; Download pi5_telemetry.py</button>
               <button id="btnCopyPy" class="btn btn-sm btn-cyan">Copy Python Script</button>
@@ -1852,7 +1854,8 @@
               Web browsers run in a security sandbox and cannot directly read Linux kernel files like
               <span class="mono">/sys/class/thermal/thermal_zone0/temp</span> or <span class="mono">/proc/stat</span>.
               To stream <strong>exact real-time SoC temperature, per-core CPU %, clock frequency, RAM %, and load average</strong>
-              into this dashboard, run our tiny zero-dependency Python 3 bridge on your Pi 5.
+              &mdash; and allow <strong>remote Start / Pause / Stop CPU &amp; RAM stress directly on the Pi 5</strong> &mdash;
+              run our zero-dependency Python 3 bridge on your Pi 5.
             </p>
 
             <!-- Switchable Connection Mode Bar -->
@@ -1880,7 +1883,7 @@
 
               <div class="help-section-title"><span class="step-badge">2</span> Option B: Instant Single-Line Command (No File Needed)</div>
               <div class="code-row-head">
-                <span>Paste directly into your Pi 5 Ubuntu terminal to start the local telemetry server immediately:</span>
+                <span>Paste directly into your Pi 5 Ubuntu terminal to start the local telemetry + stress server immediately:</span>
                 <button id="btnCopyOneLinerLocal" class="btn btn-sm btn-cyan">Copy One-Liner</button>
               </div>
               <pre class="code-box oneliner" id="oneLinerBoxLocal"></pre>
@@ -1898,17 +1901,18 @@
                  ======================================================= -->
             <div id="helpModeRemote" class="help-mode-pane">
               <div class="callout-box callout-info">
-                <div class="callout-title">Remote LAN Monitoring via <span class="mono">0.0.0.0</span></div>
+                <div class="callout-title">Remote LAN Monitoring &amp; Stress Control via <span class="mono">0.0.0.0</span></div>
                 <div>
-                  Change the bind address at the end of the command from <span class="mono">127.0.0.1</span> (local loopback only)
-                  to <span class="mono">0.0.0.0</span> (all network interfaces) so any device on your local network can poll your Pi 5's metrics.
+                  Change the bind address from <span class="mono">127.0.0.1</span> (local loopback only)
+                  to <span class="mono">0.0.0.0</span> (all network interfaces) so any computer on your LAN can poll your Pi 5's metrics
+                  and start/stop multi-core stress tests directly on the Pi 5.
                   The Download &amp; Copy buttons above automatically use <span class="mono">0.0.0.0</span> while this mode is selected.
                 </div>
               </div>
 
               <div class="help-section-title"><span class="step-badge">1</span> Run the Updated Command on Your Pi 5</div>
               <div class="code-row-head">
-                <span>Paste this true single-line command on your Pi 5 (includes CORS &amp; <span class="mono">OPTIONS</span> preflight support; or download <span class="mono">pi5_telemetry.py</span> above):</span>
+                <span>Paste this true single-line command on your Pi 5 (includes <span class="mono">/stress</span> remote CPU/RAM workers, CORS &amp; <span class="mono">OPTIONS</span> support):</span>
                 <button id="btnCopyOneLinerRemote" class="btn btn-sm btn-cyan">Copy Remote One-Liner</button>
               </div>
               <pre class="code-box oneliner" id="oneLinerBoxRemote"></pre>
@@ -1934,7 +1938,7 @@ sudo ufw allow 8765/tcp</pre>
                 <li>
                   <strong>Quick test:</strong> Open <span class="mono">http://&lt;PI_IP&gt;:8765/metrics</span>
                   (e.g., <span class="mono">http://192.168.1.50:8765/metrics</span>) in the remote computer's browser.
-                  You should see the live JSON telemetry.
+                  You should see the live JSON telemetry with <span class="mono">"remote_stress": true</span>.
                 </li>
                 <li>
                   <strong>In the HTML5 app:</strong> Open this dashboard as a local <span class="mono">.html</span> file (not over <span class="mono">https://</span>, which blocks plain <span class="mono">http://</span> LAN requests as Mixed Content), and replace <span class="mono">http://127.0.0.1:8765/metrics</span>
@@ -1951,19 +1955,19 @@ sudo ufw allow 8765/tcp</pre>
                 <span id="helpRemotePreviewUrl" class="mono" style="font-size:11.5px; color:var(--text-muted);">http://192.168.1.50:8765/metrics</span>
               </div>
 
-              <!-- Important Stress Load Note -->
-              <div class="callout-box callout-warn" style="margin-top:14px;">
-                <div class="callout-title">&#9888; Important Note on Stress Load (Remote Monitoring)</div>
+              <!-- Remote Stress Info Box -->
+              <div class="callout-box callout-ok" style="margin-top:14px;">
+                <div class="callout-title">&#10004; Remote Start / Pause / Stop Stress Supported!</div>
                 <p style="margin-bottom:8px;">
-                  <strong>Browser Web Workers always stress the device running the browser.</strong>
-                  If you open this HTML5 dashboard on a remote PC to monitor your Pi 5, you will be viewing the Pi 5's real telemetry,
-                  but clicking <strong>Start</strong> in that remote browser will load the <em>remote PC's CPU</em>&mdash;not the Pi 5.
+                  When connected to this updated Python 3 bridge (<span class="mono">remote_stress: true</span>),
+                  clicking <strong>Start</strong>, <strong>Pause</strong>, or <strong>Stop</strong> &mdash; or adjusting Threads, Target Load %, Profile, or RAM &mdash;
+                  launches and controls real <span class="mono">multiprocessing</span> worker processes <strong>directly on your Raspberry Pi 5</strong> (leaving your remote PC idle).
                 </p>
-                <p style="margin-bottom:8px;">
-                  To stress the Pi 5 while monitoring remotely, either run the browser stress test directly on the Pi 5 or trigger load on the Pi via SSH:
+                <p style="margin-bottom:6px; color:var(--text-secondary);">
+                  Optional: If you prefer native C-level SIMD/thermal stressing via SSH alongside this dashboard, you can also run <span class="mono">stress-ng</span> on the Pi 5:
                 </p>
                 <div class="code-row-head" style="margin-bottom:0;">
-                  <span class="mono" style="font-size:11.5px;">SSH Stress Command (install via <span class="mono">sudo apt install stress-ng</span>):</span>
+                  <span class="mono" style="font-size:11.5px;">Optional SSH Stress Command (<span class="mono">sudo apt install stress-ng</span>):</span>
                   <button class="btn btn-sm" data-copy-cmd="stress-ng --cpu 4 --timeout 2h">Copy SSH Command</button>
                 </div>
                 <div class="code-box" style="margin:6px 0 0; padding:10px 12px;">stress-ng --cpu 4 --timeout 2h</div>
@@ -2035,9 +2039,9 @@ sudo ufw allow 8765/tcp</pre>
               </p>
               <div class="code-box" style="font-size:11px; padding:10px;">timestamp_iso,elapsed_sec,temp_c,cpu_pct,freq_mhz,ram_pct,ram_stress_mb,load_target_pct,workers,state,source</div>
               <ul style="padding-left:18px; display:flex; flex-direction:column; gap:6px;">
-                <li><strong>Keep Screen Awake:</strong> Under Ubuntu Settings &rarr; Power, set Screen Blank to <em>Never</em> during multi-hour browser stress runs so Chromium/Firefox does not throttle Web Workers.</li>
+                <li><strong>Keep Screen Awake:</strong> Under Ubuntu Settings &rarr; Power, set Screen Blank to <em>Never</em> during multi-hour runs so your browser does not throttle telemetry timers.</li>
                 <li><strong>Full 4-Core Saturation:</strong> Set Worker Threads to <strong>4</strong> and Target Load to <strong>100%</strong>.</li>
-                <li><strong>Remote Monitoring:</strong> Switch the Help guide to <strong>Remote / LAN (0.0.0.0)</strong> to watch your Pi 5 from another PC while stressing the Pi via SSH (<span class="mono">stress-ng</span>).</li>
+                <li><strong>Remote Monitoring &amp; Control:</strong> Switch the Help guide to <strong>Remote / LAN (0.0.0.0)</strong> to monitor &amp; trigger stress on your Pi 5 from another PC on your network.</li>
                 <li><strong>Long Runs (4&ndash;8h):</strong> Canvas rendering automatically decimates points for 60 FPS smoothness even with 28,800+ samples.</li>
               </ul>
             </div>
@@ -2059,22 +2063,76 @@ sudo ufw allow 8765/tcp</pre>
     'use strict';
 
     /* =================================================================
-       1. PYTHON TELEMETRY BRIDGE GENERATORS (Local 127.0.0.1 / LAN 0.0.0.0)
+       1. PYTHON TELEMETRY & REMOTE STRESS BRIDGE (127.0.0.1 / 0.0.0.0)
        ================================================================= */
     function getPythonBridgeScript(bindHost) {
       return `#!/usr/bin/env python3
 """
-Pi 5 Ubuntu Telemetry Bridge (Zero External Dependencies)
-Streams SoC Temp, Per-Core CPU %, Clock MHz, RAM %, and Load Avg over HTTP+CORS.
+Pi 5 Ubuntu Telemetry & Remote Stress Bridge (Zero External Dependencies)
+Streams SoC Temp, Per-Core CPU %, Clock MHz, RAM %, Load Avg + Remote CPU/RAM Stress.
 Run: python3 pi5_telemetry.py
 """
+import atexit
 import json
+import multiprocessing as mp
 import os
 import time
+import urllib.parse as urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HOST = "${bindHost}"
 PORT = 8765
+
+ctx = mp.get_context("fork")
+stress_procs = []
+stress_load = ctx.Value("i", 0)
+stress_stop = ctx.Value("i", 1)
+
+def _burn_worker(load_val, stop_flag, ram_mb_per_worker):
+    buf = None
+    if ram_mb_per_worker > 0:
+        try:
+            buf = bytearray(ram_mb_per_worker * 1024 * 1024)
+            for i in range(0, len(buf), 4096):
+                buf[i] = 1
+        except MemoryError:
+            buf = None
+    acc = 1.0001
+    while not stop_flag.value:
+        duty = max(0, min(100, load_val.value))
+        if duty <= 0:
+            time.sleep(0.1)
+            continue
+        t0 = time.monotonic()
+        busy = duty * 0.001
+        while (time.monotonic() - t0) < busy:
+            for _ in range(400):
+                acc = (acc * 1.000001) % 3.14159265 + 0.0001
+        rem = 0.1 - (time.monotonic() - t0)
+        if rem > 0.001:
+            time.sleep(rem)
+
+def stop_stress():
+    global stress_procs
+    stress_stop.value = 1
+    for p in stress_procs:
+        p.join(0.3)
+        if p.is_alive():
+            p.terminate()
+    stress_procs = []
+
+def start_stress(threads, load_pct, ram_mb):
+    stop_stress()
+    threads = max(1, min(8, int(threads)))
+    stress_load.value = max(0, min(100, int(load_pct)))
+    stress_stop.value = 0
+    per_worker_mb = max(0, int(ram_mb)) // threads
+    for _ in range(threads):
+        p = ctx.Process(target=_burn_worker, args=(stress_load, stress_stop, per_worker_mb), daemon=True)
+        p.start()
+        stress_procs.append(p)
+
+atexit.register(stop_stress)
 
 def read_proc_stat():
     stats = {}
@@ -2117,11 +2175,7 @@ def get_cpu_usage():
     return total_pct, last_cores
 
 def get_temp_c():
-    paths = [
-        "/sys/class/thermal/thermal_zone0/temp",
-        "/sys/devices/virtual/thermal/thermal_zone0/temp",
-    ]
-    for p in paths:
+    for p in ("/sys/class/thermal/thermal_zone0/temp", "/sys/devices/virtual/thermal/thermal_zone0/temp"):
         if os.path.exists(p):
             try:
                 with open(p, "r") as f:
@@ -2156,21 +2210,52 @@ def get_ram_pct():
 
 class TelemetryHandler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):
-        return  # Keep terminal clean
+        return
 
-    def do_OPTIONS(self):
-        self.send_response(204)
+    def _send_headers(self, code, content_type="application/json", length=0):
+        self.send_response(code)
+        if content_type:
+            self.send_header("Content-Type", content_type)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "*")
         self.send_header("Access-Control-Allow-Private-Network", "true")
+        self.send_header("Cache-Control", "no-store")
+        if length:
+            self.send_header("Content-Length", str(length))
         self.end_headers()
 
+    def do_OPTIONS(self):
+        self._send_headers(204, None)
+
     def do_GET(self):
-        if self.path.split("?")[0] != "/metrics":
-            self.send_response(404)
-            self.end_headers()
+        parsed = urlparse.urlsplit(self.path)
+        if parsed.path == "/stress":
+            q = urlparse.parse_qs(parsed.query)
+            action = q.get("action", ["status"])[0]
+            threads = int(q.get("threads", ["4"])[0])
+            load_pct = int(q.get("load", ["100"])[0])
+            ram_mb = int(q.get("ram_mb", ["0"])[0])
+            if action == "start":
+                start_stress(threads, load_pct, ram_mb)
+            elif action == "update":
+                stress_load.value = max(0, min(100, load_pct))
+            elif action == "stop":
+                stop_stress()
+            body = json.dumps({
+                "ok": True,
+                "active": len(stress_procs) > 0,
+                "workers": len(stress_procs),
+                "load": stress_load.value,
+            }).encode("utf-8")
+            self._send_headers(200, "application/json", len(body))
+            self.wfile.write(body)
             return
+
+        if parsed.path != "/metrics":
+            self._send_headers(404, None)
+            return
+
         cpu_pct, cores_pct = get_cpu_usage()
         payload = {
             "temp_c": get_temp_c(),
@@ -2179,27 +2264,23 @@ class TelemetryHandler(BaseHTTPRequestHandler):
             "ram_pct": get_ram_pct(),
             "load_1m": round(os.getloadavg()[0], 2),
             "cores_pct": cores_pct,
+            "remote_stress": True,
+            "stress_workers": len(stress_procs),
         }
         body = json.dumps(payload).encode("utf-8")
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Private-Network", "true")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
+        self._send_headers(200, "application/json", len(body))
         self.wfile.write(body)
 
 if __name__ == "__main__":
-    print(f"[Pi5 Telemetry] Listening on http://{HOST}:{PORT}/metrics (Ctrl+C to stop)", flush=True)
+    print(f"[Pi5 Telemetry+Stress] Listening on http://{HOST}:{PORT}/metrics (Ctrl+C to stop)", flush=True)
     ThreadingHTTPServer((HOST, PORT), TelemetryHandler).serve_forever()
 `;
     }
 
     function getPythonOneLiner(bindHost) {
       // True single-line command (no literal newlines, no nested single quotes)
-      // Safe for any terminal/SSH client; includes ThreadingHTTPServer + OPTIONS/CORS/PNA headers
-      return String.raw`python3 -c 'import json,os,time;from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer;ps=lambda:{l.split()[0]:(int(l.split()[4])+int(l.split()[5]),sum(map(int,l.split()[1:9]))) for l in open("/proc/stat") if l.startswith("cpu")};st=[ps(),time.monotonic(),0.0,[0.0]*4];exec("def gc():\n n=time.monotonic()\n if n-st[1]<0.2:return st[2],st[3]\n c=ps();cs=[];tp=0.0\n for k,(i,t) in c.items():\n  pi,pt=st[0].get(k,(i,t));p=round(100*(1-max(0,i-pi)/max(1,t-pt)),1)\n  if k==\"cpu\":tp=p\n  else:cs.append(p)\n st[:]=[c,n,tp,cs or [tp]];return tp,st[3]\nclass H(BaseHTTPRequestHandler):\n def log_message(s,*a):pass\n def do_OPTIONS(s):\n  s.send_response(204);s.send_header(\"Access-Control-Allow-Origin\",\"*\");s.send_header(\"Access-Control-Allow-Methods\",\"GET, OPTIONS\");s.send_header(\"Access-Control-Allow-Headers\",\"*\");s.send_header(\"Access-Control-Allow-Private-Network\",\"true\");s.end_headers()\n def do_GET(s):\n  c,cs=gc();tp=\"/sys/class/thermal/thermal_zone0/temp\";fp=\"/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq\";t=round(int(open(tp).read())/1000,2) if os.path.exists(tp) else 0.0;f=int(int(open(fp).read())/1000) if os.path.exists(fp) else 0;m={l.split()[0][:-1]:int(l.split()[1]) for l in open(\"/proc/meminfo\") if len(l.split())>1};r=round(100*(1-m.get(\"MemAvailable\",0)/max(1,m.get(\"MemTotal\",1))),1);b=json.dumps({\"temp_c\":t,\"cpu_pct\":c,\"freq_mhz\":f,\"ram_pct\":r,\"load_1m\":round(os.getloadavg()[0],2),\"cores_pct\":cs}).encode();s.send_response(200);s.send_header(\"Content-Type\",\"application/json\");s.send_header(\"Access-Control-Allow-Origin\",\"*\");s.send_header(\"Access-Control-Allow-Private-Network\",\"true\");s.send_header(\"Cache-Control\",\"no-store\");s.send_header(\"Content-Length\",str(len(b)));s.end_headers();s.wfile.write(b)\n");print("Pi5 Telemetry -> http://${bindHost}:8765/metrics",flush=True);ThreadingHTTPServer(("${bindHost}",8765),H).serve_forever()'`;
+      // Includes ThreadingHTTPServer + OPTIONS/CORS/PNA + /stress remote CPU/RAM control
+      return String.raw`python3 -c 'import json,multiprocessing as mp,os,time,urllib.parse as up;from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer;ctx=mp.get_context("fork");ps=lambda:{l.split()[0]:(int(l.split()[4])+int(l.split()[5]),sum(map(int,l.split()[1:9]))) for l in open("/proc/stat") if l.startswith("cpu")};st=[ps(),time.monotonic(),0.0,[0.0]*4];sw={"procs":[],"load":ctx.Value("i",0),"stop":ctx.Value("i",1)};exec("def gc():\n n=time.monotonic()\n if n-st[1]<0.2:return st[2],st[3]\n c=ps();cs=[];tp=0.0\n for k,(i,t) in c.items():\n  pi,pt=st[0].get(k,(i,t));p=round(100*(1-max(0,i-pi)/max(1,t-pt)),1)\n  if k==\"cpu\":tp=p\n  else:cs.append(p)\n st[:]=[c,n,tp,cs or [tp]];return tp,st[3]\ndef bw(lv,sf,rm):\n b=bytearray(rm*1048576) if rm>0 else None\n if b:\n  for i in range(0,len(b),4096):b[i]=1\n a=1.0001\n while not sf.value:\n  d=max(0,min(100,lv.value))\n  if d<=0:time.sleep(0.1);continue\n  t0=time.monotonic();bu=d*0.001\n  while time.monotonic()-t0<bu:\n   for _ in range(400):a=(a*1.000001)%3.14159+0.0001\n  r=0.1-(time.monotonic()-t0)\n  if r>0.001:time.sleep(r)\ndef stop_w():\n sw[\"stop\"].value=1\n for p in sw[\"procs\"]:\n  p.join(0.3)\n  if p.is_alive():p.terminate()\n sw[\"procs\"]=[]\ndef start_w(th,ld,rm):\n stop_w();sw[\"load\"].value=ld;sw[\"stop\"].value=0;per=rm//max(1,th)\n for _ in range(max(1,min(8,th))):\n  p=ctx.Process(target=bw,args=(sw[\"load\"],sw[\"stop\"],per),daemon=True);p.start();sw[\"procs\"].append(p)\nclass H(BaseHTTPRequestHandler):\n def log_message(s,*a):pass\n def _hdr(s,c,ct=\"application/json\",l=0):\n  s.send_response(c)\n  if ct:s.send_header(\"Content-Type\",ct)\n  s.send_header(\"Access-Control-Allow-Origin\",\"*\");s.send_header(\"Access-Control-Allow-Methods\",\"GET, OPTIONS\");s.send_header(\"Access-Control-Allow-Headers\",\"*\");s.send_header(\"Access-Control-Allow-Private-Network\",\"true\");s.send_header(\"Cache-Control\",\"no-store\")\n  if l:s.send_header(\"Content-Length\",str(l))\n  s.end_headers()\n def do_OPTIONS(s):s._hdr(204,None)\n def do_GET(s):\n  u=up.urlsplit(s.path)\n  if u.path==\"/stress\":\n   q=up.parse_qs(u.query);a=q.get(\"action\",[\"status\"])[0];th=int(q.get(\"threads\",[\"4\"])[0]);ld=int(q.get(\"load\",[\"100\"])[0]);rm=int(q.get(\"ram_mb\",[\"0\"])[0])\n   if a==\"start\":start_w(th,ld,rm)\n   elif a==\"update\":sw[\"load\"].value=max(0,min(100,ld))\n   elif a==\"stop\":stop_w()\n   b=json.dumps({\"ok\":True,\"active\":len(sw[\"procs\"])>0,\"workers\":len(sw[\"procs\"]),\"load\":sw[\"load\"].value}).encode();s._hdr(200,\"application/json\",len(b));s.wfile.write(b);return\n  if u.path!=\"/metrics\":s._hdr(404,None);return\n  c,cs=gc();tp=\"/sys/class/thermal/thermal_zone0/temp\";fp=\"/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq\";t=round(int(open(tp).read())/1000,2) if os.path.exists(tp) else 0.0;f=int(int(open(fp).read())/1000) if os.path.exists(fp) else 0;m={l.split()[0][:-1]:int(l.split()[1]) for l in open(\"/proc/meminfo\") if len(l.split())>1};r=round(100*(1-m.get(\"MemAvailable\",0)/max(1,m.get(\"MemTotal\",1))),1);b=json.dumps({\"temp_c\":t,\"cpu_pct\":c,\"freq_mhz\":f,\"ram_pct\":r,\"load_1m\":round(os.getloadavg()[0],2),\"cores_pct\":cs,\"remote_stress\":True,\"stress_workers\":len(sw[\"procs\"])}).encode();s._hdr(200,\"application/json\",len(b));s.wfile.write(b)\n");print("Pi5 Telemetry+Stress -> http://${bindHost}:8765/metrics",flush=True);ThreadingHTTPServer(("${bindHost}",8765),H).serve_forever()'`;
     }
 
     /* =================================================================
@@ -2235,6 +2316,8 @@ if __name__ == "__main__":
       helpMode: 'local',       // local (127.0.0.1) | remote (0.0.0.0)
       importedFileName: '',
       bridgeConnected: false,
+      bridgeSupportsStress: false,
+      lastBridgeLoadSent: null,
       bridgeFailures: 0,
       bridgeLatencyMs: null,
       startTimeMs: null,
@@ -2245,12 +2328,12 @@ if __name__ == "__main__":
       throttleSec: 0,
       throttleEvents: 0,
       wasThrottled: false,
-      // Chart view state
+      // Chart view state (time-based in seconds)
       chartWindowSec: 0,       // 0 = Full
-      zoomStartIdx: null,
-      zoomEndIdx: null,
+      zoomMinSec: null,
+      zoomMaxSec: null,
       visibleSeries: { temp: true, cpu: true, freq: true, target: true },
-      hoverIdx: null,
+      hoverSec: null,
       // Table state
       tablePage: 1,
       tablePageSize: 50,
@@ -2589,8 +2672,29 @@ if __name__ == "__main__":
     }
 
     /* =================================================================
-       6. STRESS ENGINE (Inline Blob Web Workers + RAM Churn)
+       6. STRESS ENGINE (Pi 5 Bridge Remote Workers + Local Web Workers)
        ================================================================= */
+    function isRemoteBridgeUrl() {
+      return !/^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/i.test(settings.bridgeUrl.trim());
+    }
+
+    function getStressEndpointUrl() {
+      const base = settings.bridgeUrl.trim().replace(/\/metrics(\?.*)?$/i, '');
+      return `${base.replace(/\/+$/, '')}/stress`;
+    }
+
+    async function sendBridgeStress(action, params = {}) {
+      try {
+        const qs = new URLSearchParams({ action, ...params }).toString();
+        const res = await fetch(`${getStressEndpointUrl()}?${qs}`, { mode: 'cors', cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } catch (err) {
+        addEvent(`Pi 5 stress command (${action}) failed: ${err.message}`, 'warn');
+        return null;
+      }
+    }
+
     function createWorkerBlobUrl() {
       if (workerBlobUrl) return workerBlobUrl;
       const workerCode = `
@@ -2606,7 +2710,6 @@ if __name__ == "__main__":
           let acc = 1.0001;
           let x = 0x12345678;
           while ((performance.now() - start) < busyMs) {
-            // Mix FP transcendental + integer ALU ops to stress Cortex-A76 pipelines
             for (let i = 0; i < 400; i++) {
               acc = Math.sin(acc) * Math.cos(acc + 0.5) + Math.sqrt(Math.abs(acc) + 1.2345);
               x = (x ^ (x << 13)) >>> 0;
@@ -2670,23 +2773,7 @@ if __name__ == "__main__":
       }
     }
 
-    function startWorkers(loadPct) {
-      stopWorkers();
-      const url = createWorkerBlobUrl();
-      for (let i = 0; i < settings.threads; i++) {
-        const w = new Worker(url);
-        w.postMessage({ cmd: 'start', load: loadPct });
-        workers.push(w);
-      }
-    }
-
-    function updateWorkersLoad(loadPct) {
-      for (const w of workers) {
-        w.postMessage({ cmd: 'load', load: loadPct });
-      }
-    }
-
-    function stopWorkers() {
+    function stopLocalWorkersOnly() {
       for (const w of workers) {
         try {
           w.postMessage({ cmd: 'stop' });
@@ -2696,8 +2783,59 @@ if __name__ == "__main__":
       workers = [];
     }
 
+    function startWorkers(loadPct) {
+      stopLocalWorkersOnly();
+      if (state.bridgeConnected && state.bridgeSupportsStress) {
+        state.lastBridgeLoadSent = loadPct;
+        sendBridgeStress('start', {
+          threads: settings.threads,
+          load: loadPct,
+          ram_mb: settings.ramMb
+        });
+        return;
+      }
+      if (state.bridgeConnected && isRemoteBridgeUrl()) {
+        toast('Your Pi 5 bridge script is outdated (no /stress endpoint). Restart it using the updated one-liner in Pi 5 Setup & Help.', 'warn');
+        addEvent('Remote Pi 5 bridge lacks /stress endpoint — restart Pi 5 bridge with updated script.', 'warn');
+        return;
+      }
+      const url = createWorkerBlobUrl();
+      for (let i = 0; i < settings.threads; i++) {
+        const w = new Worker(url);
+        w.postMessage({ cmd: 'start', load: loadPct });
+        workers.push(w);
+      }
+    }
+
+    function updateWorkersLoad(loadPct) {
+      if (state.bridgeConnected && state.bridgeSupportsStress) {
+        if (state.lastBridgeLoadSent !== loadPct) {
+          state.lastBridgeLoadSent = loadPct;
+          sendBridgeStress('update', { load: loadPct });
+        }
+        return;
+      }
+      for (const w of workers) {
+        w.postMessage({ cmd: 'load', load: loadPct });
+      }
+    }
+
+    function stopWorkers() {
+      stopLocalWorkersOnly();
+      state.lastBridgeLoadSent = null;
+      if (state.bridgeConnected && state.bridgeSupportsStress) {
+        sendBridgeStress('stop');
+      }
+    }
+
     function applyRamStress(mb) {
       releaseRamStress();
+      if (state.bridgeConnected && state.bridgeSupportsStress) {
+        if (state.runStatus === 'RUNNING') {
+          startWorkers(computeDynamicTargetLoad());
+        }
+        return;
+      }
       if (!mb || mb <= 0) return;
       try {
         const chunkMb = 64;
@@ -2711,7 +2849,6 @@ if __name__ == "__main__":
           }
           ramBuffers.push(arr);
         }
-        // Light periodic churn to keep pages hot in memory controller
         ramChurnTimer = setInterval(() => {
           if (state.runStatus !== 'RUNNING' || !ramBuffers.length) return;
           const buf = ramBuffers[Math.floor(Math.random() * ramBuffers.length)];
@@ -2764,12 +2901,14 @@ if __name__ == "__main__":
         if (typeof data.temp_c !== 'number') throw new Error('Invalid JSON payload');
 
         state.bridgeConnected = true;
+        state.bridgeSupportsStress = Boolean(data.remote_stress);
         state.bridgeFailures = 0;
         state.bridgeLatencyMs = Math.round(performance.now() - t0);
         updateConnectionUI();
         if (!silent) {
-          toast(`Connected to Pi 5 Telemetry (${data.temp_c.toFixed(1)}°C, ${state.bridgeLatencyMs}ms)`, 'ok');
-          addEvent(`Connected to live Pi 5 telemetry bridge at ${url} (${state.bridgeLatencyMs}ms).`, 'ok');
+          const stressTag = state.bridgeSupportsStress ? ' + Remote Stress' : '';
+          toast(`Connected to Pi 5 Telemetry${stressTag} (${data.temp_c.toFixed(1)}°C, ${state.bridgeLatencyMs}ms)`, 'ok');
+          addEvent(`Connected to live Pi 5 bridge at ${url} (${state.bridgeLatencyMs}ms${stressTag}).`, 'ok');
         }
         return data;
       } catch (err) {
@@ -2783,6 +2922,7 @@ if __name__ == "__main__":
             addEvent(`Lost connection to Python bridge (${reason}). Falling back to Simulation Mode.`, 'warn');
           }
           state.bridgeConnected = false;
+          state.bridgeSupportsStress = false;
           state.bridgeLatencyMs = null;
           updateConnectionUI();
         }
@@ -2795,11 +2935,10 @@ if __name__ == "__main__":
     }
 
     function generateSimulatedSample(targetLoadPct) {
-      // Realistic Pi 5 thermal physics model
       const coolingParams = {
-        active:  { maxDelta: 33, kHeat: 0.045, kCool: 0.055, label: 'Active Cooler' },
-        passive: { maxDelta: 46, kHeat: 0.032, kCool: 0.026, label: 'Passive Heatsink' },
-        bare:    { maxDelta: 62, kHeat: 0.050, kCool: 0.018, label: 'Bare Board' }
+        active:  { maxDelta: 33, kHeat: 0.045, kCool: 0.055 },
+        passive: { maxDelta: 46, kHeat: 0.032, kCool: 0.026 },
+        bare:    { maxDelta: 62, kHeat: 0.050, kCool: 0.018 }
       }[settings.simCooling] || { maxDelta: 33, kHeat: 0.045, kCool: 0.055 };
 
       const ambient = 26.0;
@@ -2807,17 +2946,14 @@ if __name__ == "__main__":
       const threadFactor = Math.min(1, settings.threads / 4);
       const effectiveLoad = state.runStatus === 'RUNNING' ? (targetLoadPct * threadFactor) : 0;
 
-      // CPU usage follows effective load with realistic OS jitter
       const jitter = (Math.random() - 0.5) * 3.5;
       const cpuPct = Math.max(2.5, Math.min(100, (effectiveLoad > 0 ? effectiveLoad : 5.5) + jitter));
 
-      // Equilibrium temp based on load + cooling profile
       const targetTemp = idleTemp + (cpuPct / 100) * coolingParams.maxDelta;
       const rate = targetTemp > state.simTemp ? coolingParams.kHeat : coolingParams.kCool;
       state.simTemp += (targetTemp - state.simTemp) * rate * settings.sampleIntervalSec + (Math.random() - 0.5) * 0.25;
       state.simTemp = Math.max(ambient + 5, Math.min(92.0, state.simTemp));
 
-      // Pi 5 Frequency scaling & thermal throttling (2400 MHz nominal, 1800 MHz soft, 1500 MHz hard)
       let targetFreq = cpuPct > 25 ? 2400 : 1500;
       if (state.simTemp >= settings.hardTemp) {
         targetFreq = 1500;
@@ -2827,11 +2963,9 @@ if __name__ == "__main__":
       }
       state.simFreq = Math.round(state.simFreq + (targetFreq - state.simFreq) * 0.5);
 
-      // RAM usage % (assuming 8GB Pi 5 baseline ~22% + allocated stress)
       const stressRamPct = (state.runStatus === 'RUNNING' ? settings.ramMb : 0) / 8192 * 100;
       state.simRamPct = Math.min(98, Math.max(12, 22.4 + stressRamPct + (Math.random() - 0.5) * 0.4));
 
-      // Per-core load distribution
       const cores = [];
       for (let i = 0; i < 4; i++) {
         const activeCore = state.runStatus === 'RUNNING' && i < settings.threads;
@@ -2888,13 +3022,16 @@ if __name__ == "__main__":
       }
       state.wasThrottled = isThrottled;
 
-      // Advance elapsed time if active
-      if (state.runStatus === 'RUNNING' || state.runStatus === 'THERMAL_PAUSE') {
+      // Advance elapsed time continuously while recording (including PAUSED cooldown)
+      if (state.runStatus !== 'IDLE') {
         state.elapsedSec += settings.sampleIntervalSec;
       }
 
-      // Record point if running, paused, or thermal paused (or idle preview)
       const shouldRecord = state.runStatus !== 'IDLE';
+      const activeWorkers = (state.runStatus === 'RUNNING')
+        ? (typeof sample.stress_workers === 'number' && state.bridgeSupportsStress ? sample.stress_workers : settings.threads)
+        : 0;
+
       const point = {
         idx: state.points.length + 1,
         ts: new Date().toISOString(),
@@ -2905,7 +3042,7 @@ if __name__ == "__main__":
         ram: sample.ram_pct,
         ramStressMb: state.runStatus === 'RUNNING' ? settings.ramMb : 0,
         target: targetLoad,
-        workers: state.runStatus === 'RUNNING' ? settings.threads : 0,
+        workers: activeWorkers,
         load1m: sample.load_1m || 0,
         cores: sample.cores_pct || [sample.cpu_pct],
         state: isThrottled && state.runStatus === 'RUNNING' ? 'THROTTLED' : state.runStatus,
@@ -2926,7 +3063,6 @@ if __name__ == "__main__":
       renderCoreBars(point.cores, point.source);
       drawChart();
 
-      // Refresh data table only if user is viewing it
       if ($('tab-dataseries').classList.contains('active')) {
         renderDataTable();
       }
@@ -2967,18 +3103,24 @@ if __name__ == "__main__":
         state.throttleSec = 0;
         state.throttleEvents = 0;
         state.wasThrottled = false;
-        addEvent(`Started ${settings.profile.toUpperCase()} stress test (${settings.threads} threads, ${settings.targetLoad}% target, ${settings.ramMb} MB RAM).`, 'ok');
+        const targetDest = (state.bridgeConnected && state.bridgeSupportsStress) ? 'Pi 5 Bridge' : 'Local Browser';
+        addEvent(`Started ${settings.profile.toUpperCase()} stress on ${targetDest} (${settings.threads} threads, ${settings.targetLoad}% target, ${settings.ramMb} MB RAM).`, 'ok');
       } else {
         addEvent('Resumed stress test.', 'info');
       }
       state.runStatus = 'RUNNING';
       els.thermalBanner.classList.remove('visible');
       startWorkers(computeDynamicTargetLoad());
-      if (settings.ramMb > 0 && !ramBuffers.length) {
+      if (settings.ramMb > 0 && !ramBuffers.length && !(state.bridgeConnected && state.bridgeSupportsStress)) {
         applyRamStress(settings.ramMb);
       }
       updateRunButtons();
-      toast('Stress test running.', 'ok');
+      toast(
+        (state.bridgeConnected && state.bridgeSupportsStress)
+          ? 'Stress test running on Raspberry Pi 5.'
+          : 'Stress test running.',
+        'ok'
+      );
     }
 
     function togglePauseSession() {
@@ -3024,8 +3166,9 @@ if __name__ == "__main__":
       state.throttleSec = 0;
       state.throttleEvents = 0;
       state.wasThrottled = false;
-      state.zoomStartIdx = null;
-      state.zoomEndIdx = null;
+      state.zoomMinSec = null;
+      state.zoomMaxSec = null;
+      state.hoverSec = null;
       els.thermalBanner.classList.remove('visible');
       els.importBanner.classList.remove('visible');
       els.tabCountBadge.textContent = '(0)';
@@ -3055,25 +3198,29 @@ if __name__ == "__main__":
     }
 
     function updateConnectionUI() {
+      const coolingLabels = { active: 'Sim: Active', passive: 'Sim: Passive', bare: 'Sim: Bare' };
       if (state.mode === 'IMPORTED') {
         els.connPill.className = 'status-pill imported';
         els.connPillText.textContent = 'Imported CSV';
         els.sideSourceVal.textContent = 'CSV IMPORT';
         els.sideSourceVal.style.color = 'var(--accent-violet)';
+        els.sideCoolingVal.textContent = 'Offline File';
         return;
       }
       if (state.bridgeConnected) {
         els.connPill.className = 'status-pill live';
-        els.connPillText.textContent = 'Pi 5 Live';
+        els.connPillText.textContent = state.bridgeSupportsStress ? 'Pi 5 Live' : 'Pi 5 (Read-Only)';
         els.bridgeLatency.textContent = `${state.bridgeLatencyMs ?? '--'} ms`;
         els.sideSourceVal.textContent = 'PI 5 LIVE';
         els.sideSourceVal.style.color = 'var(--accent-emerald)';
+        els.sideCoolingVal.textContent = state.bridgeSupportsStress ? 'Pi 5 Remote OK' : 'Update Pi Script';
       } else {
         els.connPill.className = 'status-pill sim';
         els.connPillText.textContent = 'Simulated Mode';
         els.bridgeLatency.textContent = 'offline';
         els.sideSourceVal.textContent = 'SIMULATED';
         els.sideSourceVal.style.color = 'var(--accent-amber)';
+        els.sideCoolingVal.textContent = coolingLabels[settings.simCooling] || 'Sim: Active';
       }
     }
 
@@ -3197,33 +3344,66 @@ if __name__ == "__main__":
     }
 
     /* =================================================================
-       10. HIGH-DPI INTERACTIVE CANVAS CHART (60 FPS Decimated Rendering)
+       10. HIGH-DPI TIME-BASED CANVAS CHART (60 FPS Decimated Rendering)
        ================================================================= */
-    function getVisibleRange() {
+    function getNiceTimeStep(spanSec, maxTicks) {
+      const steps = [5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200];
+      const rough = Math.max(1, spanSec / Math.max(2, maxTicks));
+      for (const s of steps) {
+        if (s >= rough) return s;
+      }
+      return Math.ceil(rough / 3600) * 3600;
+    }
+
+    function getVisibleTimeRange() {
       const n = state.points.length;
-      if (n === 0) return { start: 0, end: 0 };
+      if (n === 0) {
+        const win = state.chartWindowSec > 0 ? state.chartWindowSec : 60;
+        els.chartZoomIndicator.style.display = 'none';
+        return { minSec: 0, maxSec: win, startIdx: 0, endIdx: 0 };
+      }
 
-      if (state.zoomStartIdx !== null && state.zoomEndIdx !== null) {
-        const s = Math.max(0, Math.min(n - 1, Math.floor(state.zoomStartIdx)));
-        const e = Math.max(s + 1, Math.min(n, Math.ceil(state.zoomEndIdx)));
+      const firstSec = state.points[0].elapsed;
+      const lastSec = state.points[n - 1].elapsed;
+      let minSec, maxSec;
+
+      if (state.zoomMinSec !== null && state.zoomMaxSec !== null) {
+        minSec = state.zoomMinSec;
+        maxSec = state.zoomMaxSec;
         els.chartZoomIndicator.style.display = 'inline-block';
-        return { start: s, end: e };
+      } else {
+        els.chartZoomIndicator.style.display = 'none';
+        if (state.chartWindowSec > 0) {
+          // Fixed rolling window (e.g. 5m = 0..5m initially, then rolls [last-5m .. last])
+          maxSec = Math.max(lastSec, firstSec + state.chartWindowSec);
+          minSec = maxSec - state.chartWindowSec;
+        } else {
+          // Full session timeline
+          minSec = firstSec;
+          maxSec = Math.max(firstSec + 10, lastSec);
+        }
       }
 
-      els.chartZoomIndicator.style.display = 'none';
-      if (state.chartWindowSec > 0 && n > 1) {
-        const maxElapsed = state.points[n - 1].elapsed;
-        const minElapsed = maxElapsed - state.chartWindowSec;
-        let s = 0;
-        for (let i = n - 1; i >= 0; i--) {
-          if (state.points[i].elapsed <= minElapsed) {
-            s = i;
-            break;
-          }
-        }
-        return { start: s, end: n };
+      // Slice visible point indices (+1 neighbor on each side for clean clipping)
+      let startIdx = 0;
+      while (startIdx < n - 1 && state.points[startIdx + 1].elapsed < minSec) startIdx++;
+      let endIdx = n;
+      while (endIdx > startIdx + 1 && state.points[endIdx - 2].elapsed > maxSec) endIdx--;
+
+      return { minSec, maxSec, startIdx, endIdx };
+    }
+
+    function findNearestPoint(pts, targetSec) {
+      let lo = 0, hi = pts.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (pts[mid].elapsed < targetSec) lo = mid + 1;
+        else hi = mid;
       }
-      return { start: 0, end: n };
+      if (lo > 0 && Math.abs(pts[lo - 1].elapsed - targetSec) < Math.abs(pts[lo].elapsed - targetSec)) {
+        return pts[lo - 1];
+      }
+      return pts[lo];
     }
 
     function drawChart() {
@@ -3261,12 +3441,15 @@ if __name__ == "__main__":
       const yPct = (p) => pad.top + plotH - (Math.max(0, Math.min(100, p)) / 100) * plotH;
       const yFreq = (f) => pad.top + plotH - (Math.max(600, Math.min(2600, f)) - 600) / 2000 * plotH;
 
-      // Grid & Horizontal Axes Labels
+      const { minSec, maxSec, startIdx, endIdx } = getVisibleTimeRange();
+      const spanSec = Math.max(1, maxSec - minSec);
+      const xForSec = (sec) => pad.left + ((sec - minSec) / spanSec) * plotW;
+
+      // Horizontal Grid & Y-Axis Labels
       ctx.font = '11px ' + cs.getPropertyValue('--font-mono');
       ctx.lineWidth = 1;
 
-      const tempTicks = [20, 35, 50, 65, 80, 95];
-      tempTicks.forEach((t) => {
+      [20, 35, 50, 65, 80, 95].forEach((t) => {
         const y = Math.round(yTemp(t)) + 0.5;
         ctx.strokeStyle = colGrid;
         ctx.beginPath();
@@ -3280,14 +3463,32 @@ if __name__ == "__main__":
         ctx.fillText(`${t}°C`, pad.left - 8, y);
       });
 
-      const pctTicks = [0, 25, 50, 75, 100];
-      pctTicks.forEach((p) => {
+      [0, 25, 50, 75, 100].forEach((p) => {
         const y = Math.round(yPct(p)) + 0.5;
         ctx.fillStyle = colCpu;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.fillText(`${p}%`, pad.left + plotW + 8, y);
       });
+
+      // Vertical Grid & Nice Time-Aligned X-Axis Labels (always rendered, even when idle)
+      const maxXTicks = Math.max(3, Math.floor(plotW / 95));
+      const tickStep = getNiceTimeStep(spanSec, maxXTicks);
+      const firstTick = Math.ceil(minSec / tickStep) * tickStep;
+      for (let t = firstTick; t <= maxSec + 0.001; t += tickStep) {
+        const x = Math.round(xForSec(t)) + 0.5;
+        if (x < pad.left - 1 || x > pad.left + plotW + 1) continue;
+        ctx.strokeStyle = colGrid;
+        ctx.beginPath();
+        ctx.moveTo(x, pad.top);
+        ctx.lineTo(x, pad.top + plotH);
+        ctx.stroke();
+
+        ctx.fillStyle = colText;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(fmtHMS(t), x, pad.top + plotH + 8);
+      }
 
       // Reference Threshold Lines (Soft 80°C, Hard 85°C, Cutoff)
       const drawRefLine = (tempVal, color, label) => {
@@ -3313,8 +3514,8 @@ if __name__ == "__main__":
         drawRefLine(settings.cutoffTemp, colTarget, `CUTOFF ${settings.cutoffTemp}°C`);
       }
 
-      const { start, end } = getVisibleRange();
-      const count = end - start;
+      const count = endIdx - startIdx;
+      canvas._viewMeta = { pad, plotW, minSec, maxSec, spanSec };
 
       if (count < 2) {
         ctx.fillStyle = colText;
@@ -3322,46 +3523,38 @@ if __name__ == "__main__":
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('Press "Start" to begin live Pi 5 stress test & telemetry recording (or import a CSV)', pad.left + plotW / 2, pad.top + plotH / 2);
+        els.tooltip.style.display = 'none';
         return;
       }
 
-      // Decimate points if > 1600 in view for 60fps multi-hour performance
+      // Decimate points if > 1400 in view for 60fps multi-hour performance
       const step = Math.max(1, Math.floor(count / 1400));
       const viewPts = [];
-      for (let i = start; i < end; i += step) {
+      for (let i = startIdx; i < endIdx; i += step) {
         viewPts.push(state.points[i]);
       }
-      if (viewPts[viewPts.length - 1] !== state.points[end - 1]) {
-        viewPts.push(state.points[end - 1]);
+      if (viewPts[viewPts.length - 1] !== state.points[endIdx - 1]) {
+        viewPts.push(state.points[endIdx - 1]);
       }
 
-      const xFor = (i) => pad.left + (i / Math.max(1, viewPts.length - 1)) * plotW;
+      // Clip plotted bands & curves strictly inside the plot rectangle
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad.left, pad.top, plotW, plotH);
+      ctx.clip();
 
       // Shaded vertical bands for THERMAL_PAUSE or THROTTLED
       for (let i = 0; i < viewPts.length - 1; i++) {
         const st = viewPts[i].state;
         if (st === 'THERMAL_PAUSE' || st === 'THROTTLED') {
-          const x1 = xFor(i);
-          const x2 = xFor(i + 1);
+          const x1 = xForSec(viewPts[i].elapsed);
+          const x2 = xForSec(viewPts[i + 1].elapsed);
           ctx.fillStyle = st === 'THERMAL_PAUSE' ? 'rgba(239, 68, 68, 0.14)' : 'rgba(245, 158, 11, 0.08)';
           ctx.fillRect(x1, pad.top, Math.max(1.5, x2 - x1), plotH);
         }
       }
 
-      // X-axis time labels
-      ctx.fillStyle = colText;
-      ctx.font = '11px ' + cs.getPropertyValue('--font-mono');
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      const xTickCount = Math.min(8, Math.max(3, Math.floor(plotW / 110)));
-      for (let t = 0; t <= xTickCount; t++) {
-        const idx = Math.min(viewPts.length - 1, Math.round((t / xTickCount) * (viewPts.length - 1)));
-        const x = xFor(idx);
-        const p = viewPts[idx];
-        ctx.fillText(fmtHMS(p.elapsed), x, pad.top + plotH + 8);
-      }
-
-      // Series Line Drawer
+      // Time-Based Series Line Drawer
       const drawLine = (accessor, yFn, color, lineW, dashed = false, fillGrad = false) => {
         ctx.save();
         ctx.strokeStyle = color;
@@ -3372,12 +3565,12 @@ if __name__ == "__main__":
 
         ctx.beginPath();
         for (let i = 0; i < viewPts.length; i++) {
-          const x = xFor(i);
+          const x = xForSec(viewPts[i].elapsed);
           const y = yFn(accessor(viewPts[i]));
           if (i === 0) {
             ctx.moveTo(x, y);
           } else if (settings.smoothCurves && viewPts.length < 400) {
-            const px = xFor(i - 1);
+            const px = xForSec(viewPts[i - 1].elapsed);
             const py = yFn(accessor(viewPts[i - 1]));
             const cx = (px + x) / 2;
             ctx.quadraticCurveTo(px, py, cx, (py + y) / 2);
@@ -3389,8 +3582,8 @@ if __name__ == "__main__":
         ctx.stroke();
 
         if (fillGrad) {
-          ctx.lineTo(xFor(viewPts.length - 1), pad.top + plotH);
-          ctx.lineTo(xFor(0), pad.top + plotH);
+          ctx.lineTo(xForSec(viewPts[viewPts.length - 1].elapsed), pad.top + plotH);
+          ctx.lineTo(xForSec(viewPts[0].elapsed), pad.top + plotH);
           ctx.closePath();
           const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + plotH);
           grad.addColorStop(0, color + '33');
@@ -3401,148 +3594,164 @@ if __name__ == "__main__":
         ctx.restore();
       };
 
-      // Draw Target Load (dashed violet)
       if (state.visibleSeries.target && settings.showTarget) {
         drawLine((p) => p.target, yPct, colTarget, 1.5, true, false);
       }
-      // Draw Clock Freq (emerald)
       if (state.visibleSeries.freq && settings.showFreq) {
         drawLine((p) => p.freq, yFreq, colFreq, 1.6, false, false);
       }
-      // Draw CPU % (cyan)
       if (state.visibleSeries.cpu) {
         drawLine((p) => p.cpu, yPct, colCpu, 2.0, false, true);
       }
-      // Draw Temperature °C (amber, prominent)
       if (state.visibleSeries.temp) {
         drawLine((p) => p.temp, yTemp, colTemp, 2.4, false, true);
       }
 
-      // Hover Crosshair
-      if (state.hoverIdx !== null && state.hoverIdx >= 0 && state.hoverIdx < viewPts.length) {
-        const hp = viewPts[state.hoverIdx];
-        const hx = xFor(state.hoverIdx);
+      ctx.restore(); // End plot clip
 
-        ctx.save();
-        ctx.strokeStyle = colText;
-        ctx.setLineDash([3, 3]);
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(hx, pad.top);
-        ctx.lineTo(hx, pad.top + plotH);
-        ctx.stroke();
-        ctx.restore();
-
-        // Highlight dots
-        const dot = (y, col) => {
+      // Hover Crosshair (snaps to nearest real-time point within 35px)
+      if (state.hoverSec !== null) {
+        const hp = findNearestPoint(viewPts, state.hoverSec);
+        const hx = xForSec(hp.elapsed);
+        const mouseX = xForSec(state.hoverSec);
+        if (hx >= pad.left - 1 && hx <= pad.left + plotW + 1 && Math.abs(hx - mouseX) <= 35) {
+          ctx.save();
+          ctx.strokeStyle = colText;
+          ctx.setLineDash([3, 3]);
+          ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.arc(hx, y, 4.5, 0, Math.PI * 2);
-          ctx.fillStyle = col;
-          ctx.fill();
-          ctx.strokeStyle = '#0b0f17';
-          ctx.lineWidth = 1.5;
+          ctx.moveTo(hx, pad.top);
+          ctx.lineTo(hx, pad.top + plotH);
           ctx.stroke();
-        };
-        if (state.visibleSeries.temp) dot(yTemp(hp.temp), colTemp);
-        if (state.visibleSeries.cpu) dot(yPct(hp.cpu), colCpu);
-        if (state.visibleSeries.freq && settings.showFreq) dot(yFreq(hp.freq), colFreq);
+          ctx.restore();
 
-        // Update floating tooltip
-        els.tooltip.style.display = 'block';
-        const timeShort = hp.ts.slice(11, 19);
-        els.tooltip.innerHTML = `
-          <div class="tt-head">
-            <span class="mono">${timeShort}</span>
-            <span class="mono">+${fmtHMS(hp.elapsed)}</span>
-          </div>
-          <div class="tt-row"><span class="tt-key"><span class="tt-dot" style="background:var(--accent-amber)"></span>Temp</span><strong class="mono">${hp.temp.toFixed(1)} °C</strong></div>
-          <div class="tt-row"><span class="tt-key"><span class="tt-dot" style="background:var(--accent-cyan)"></span>CPU Usage</span><strong class="mono">${hp.cpu.toFixed(1)} %</strong></div>
-          <div class="tt-row"><span class="tt-key"><span class="tt-dot" style="background:var(--accent-emerald)"></span>Clock</span><strong class="mono">${hp.freq} MHz</strong></div>
-          <div class="tt-row"><span class="tt-key"><span class="tt-dot" style="background:var(--accent-violet)"></span>RAM / Target</span><strong class="mono">${hp.ram.toFixed(1)}% / ${hp.target}%</strong></div>
-          <div class="tt-row" style="margin-top:5px; padding-top:4px; border-top:1px solid var(--border);"><span class="tt-key">State</span><span class="state-chip state-${hp.state}">${hp.state}</span></div>
-        `;
+          const dot = (y, col) => {
+            ctx.beginPath();
+            ctx.arc(hx, y, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = col;
+            ctx.fill();
+            ctx.strokeStyle = '#0b0f17';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          };
+          if (state.visibleSeries.temp) dot(yTemp(hp.temp), colTemp);
+          if (state.visibleSeries.cpu) dot(yPct(hp.cpu), colCpu);
+          if (state.visibleSeries.freq && settings.showFreq) dot(yFreq(hp.freq), colFreq);
 
-        const ttW = els.tooltip.offsetWidth || 220;
-        const leftPos = (hx + 18 + ttW > width) ? Math.max(10, hx - ttW - 14) : (hx + 18);
-        els.tooltip.style.left = `${leftPos + 14}px`;
-        els.tooltip.style.top = `18px`;
+          els.tooltip.style.display = 'block';
+          const timeShort = hp.ts.slice(11, 19);
+          els.tooltip.innerHTML = `
+            <div class="tt-head">
+              <span class="mono">${timeShort}</span>
+              <span class="mono">+${fmtHMS(hp.elapsed)}</span>
+            </div>
+            <div class="tt-row"><span class="tt-key"><span class="tt-dot" style="background:var(--accent-amber)"></span>Temp</span><strong class="mono">${hp.temp.toFixed(1)} °C</strong></div>
+            <div class="tt-row"><span class="tt-key"><span class="tt-dot" style="background:var(--accent-cyan)"></span>CPU Usage</span><strong class="mono">${hp.cpu.toFixed(1)} %</strong></div>
+            <div class="tt-row"><span class="tt-key"><span class="tt-dot" style="background:var(--accent-emerald)"></span>Clock</span><strong class="mono">${hp.freq} MHz</strong></div>
+            <div class="tt-row"><span class="tt-key"><span class="tt-dot" style="background:var(--accent-violet)"></span>RAM / Target</span><strong class="mono">${hp.ram.toFixed(1)}% / ${hp.target}%</strong></div>
+            <div class="tt-row" style="margin-top:5px; padding-top:4px; border-top:1px solid var(--border);"><span class="tt-key">State</span><span class="state-chip state-${hp.state}">${hp.state}</span></div>
+          `;
+
+          const ttW = els.tooltip.offsetWidth || 220;
+          const leftPos = (hx + 18 + ttW > width) ? Math.max(10, hx - ttW - 14) : (hx + 18);
+          els.tooltip.style.left = `${leftPos + 14}px`;
+          els.tooltip.style.top = `18px`;
+        } else {
+          els.tooltip.style.display = 'none';
+        }
       } else {
         els.tooltip.style.display = 'none';
       }
-
-      // Store viewPts count for mouse mapping
-      canvas._viewMeta = { pad, plotW, viewCount: viewPts.length, start, end };
     }
 
-    // Chart Pan, Zoom, & Hover Interactions
+    // Chart Pan, Cursor-Anchored Zoom, & Hover Interactions (Time-Based)
     let isDraggingChart = false;
     let dragStartX = 0;
-    let dragStartRange = null;
+    let dragStartTimeRange = null;
+
+    function getDataTimeBounds() {
+      const n = state.points.length;
+      if (n === 0) return { boundMin: 0, boundMax: Math.max(60, state.chartWindowSec || 60) };
+      const firstSec = state.points[0].elapsed;
+      const lastSec = state.points[n - 1].elapsed;
+      const boundMax = state.chartWindowSec > 0
+        ? Math.max(lastSec, firstSec + state.chartWindowSec)
+        : Math.max(firstSec + 10, lastSec);
+      return { boundMin: firstSec, boundMax };
+    }
 
     els.canvas.addEventListener('mousemove', (e) => {
       const meta = els.canvas._viewMeta;
-      if (!meta || meta.viewCount < 2) return;
+      if (!meta) return;
       const rect = els.canvas.getBoundingClientRect();
       const x = e.clientX - rect.left;
 
-      if (isDraggingChart && dragStartRange) {
+      if (isDraggingChart && dragStartTimeRange) {
         const dx = x - dragStartX;
-        const span = dragStartRange.end - dragStartRange.start;
-        const shift = Math.round((-dx / meta.plotW) * span);
-        let ns = dragStartRange.start + shift;
-        let ne = dragStartRange.end + shift;
-        if (ns < 0) { ne -= ns; ns = 0; }
-        if (ne > state.points.length) { ns -= (ne - state.points.length); ne = state.points.length; }
-        state.zoomStartIdx = Math.max(0, ns);
-        state.zoomEndIdx = Math.min(state.points.length, ne);
+        const span = dragStartTimeRange.maxSec - dragStartTimeRange.minSec;
+        const shiftSec = (-dx / meta.plotW) * span;
+        const { boundMin, boundMax } = getDataTimeBounds();
+        let ns = dragStartTimeRange.minSec + shiftSec;
+        let ne = dragStartTimeRange.maxSec + shiftSec;
+        if (ns < boundMin) { ne += (boundMin - ns); ns = boundMin; }
+        if (ne > boundMax) { ns -= (ne - boundMax); ne = boundMax; }
+        state.zoomMinSec = Math.max(boundMin, ns);
+        state.zoomMaxSec = Math.min(boundMax, ne);
         drawChart();
         return;
       }
 
       const rel = (x - meta.pad.left) / meta.plotW;
-      if (rel >= 0 && rel <= 1) {
-        state.hoverIdx = Math.round(rel * (meta.viewCount - 1));
+      if (rel >= 0 && rel <= 1 && state.points.length >= 2) {
+        state.hoverSec = meta.minSec + rel * meta.spanSec;
         drawChart();
-      } else if (state.hoverIdx !== null) {
-        state.hoverIdx = null;
+      } else if (state.hoverSec !== null) {
+        state.hoverSec = null;
         drawChart();
       }
     });
 
     els.canvas.addEventListener('mouseleave', () => {
       isDraggingChart = false;
-      state.hoverIdx = null;
+      state.hoverSec = null;
       drawChart();
     });
 
     els.canvas.addEventListener('mousedown', (e) => {
       const meta = els.canvas._viewMeta;
-      if (!meta || state.points.length < 4) return;
+      if (!meta || state.points.length < 2) return;
       isDraggingChart = true;
       dragStartX = e.clientX - els.canvas.getBoundingClientRect().left;
-      dragStartRange = getVisibleRange();
+      dragStartTimeRange = { minSec: meta.minSec, maxSec: meta.maxSec };
     });
 
     window.addEventListener('mouseup', () => { isDraggingChart = false; });
 
     els.canvas.addEventListener('wheel', (e) => {
-      if (state.points.length < 6) return;
+      const meta = els.canvas._viewMeta;
+      if (!meta || state.points.length < 2) return;
       e.preventDefault();
-      const { start, end } = getVisibleRange();
-      const span = end - start;
+
+      const rect = els.canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const rel = Math.max(0, Math.min(1, (x - meta.pad.left) / meta.plotW));
+      const cursorSec = meta.minSec + rel * meta.spanSec;
+
+      const { boundMin, boundMax } = getDataTimeBounds();
+      const maxSpan = Math.max(10, boundMax - boundMin);
       const factor = e.deltaY < 0 ? 0.78 : 1.28;
-      const newSpan = Math.max(10, Math.min(state.points.length, Math.round(span * factor)));
-      const center = (start + end) / 2;
-      let ns = Math.round(center - newSpan / 2);
-      let ne = ns + newSpan;
-      if (ns < 0) { ne -= ns; ns = 0; }
-      if (ne > state.points.length) { ns = Math.max(0, state.points.length - newSpan); ne = state.points.length; }
-      if (newSpan >= state.points.length) {
-        state.zoomStartIdx = null;
-        state.zoomEndIdx = null;
+      const newSpan = Math.max(10, Math.min(maxSpan, meta.spanSec * factor));
+
+      if (newSpan >= maxSpan - 0.5) {
+        state.zoomMinSec = null;
+        state.zoomMaxSec = null;
       } else {
-        state.zoomStartIdx = ns;
-        state.zoomEndIdx = ne;
+        let ns = cursorSec - rel * newSpan;
+        let ne = ns + newSpan;
+        if (ns < boundMin) { ne += (boundMin - ns); ns = boundMin; }
+        if (ne > boundMax) { ns -= (ne - boundMax); ne = boundMax; }
+        state.zoomMinSec = Math.max(boundMin, ns);
+        state.zoomMaxSec = Math.min(boundMax, ne);
       }
       drawChart();
     }, { passive: false });
@@ -3723,7 +3932,6 @@ if __name__ == "__main__":
 
           if (!imported.length) throw new Error('No valid numeric telemetry rows found.');
 
-          // Stop any active stress test
           stopWorkers();
           releaseRamStress();
           state.runStatus = 'IDLE';
@@ -3733,8 +3941,9 @@ if __name__ == "__main__":
           state.elapsedSec = imported[imported.length - 1].elapsed;
           state.throttleSec = throttleSec;
           state.throttleEvents = throttleEvents;
-          state.zoomStartIdx = null;
-          state.zoomEndIdx = null;
+          state.zoomMinSec = null;
+          state.zoomMaxSec = null;
+          state.hoverSec = null;
           state.chartWindowSec = 0;
 
           els.tabCountBadge.textContent = `(${imported.length})`;
@@ -3765,8 +3974,9 @@ if __name__ == "__main__":
       state.elapsedSec = 0;
       state.throttleSec = 0;
       state.throttleEvents = 0;
-      state.zoomStartIdx = null;
-      state.zoomEndIdx = null;
+      state.zoomMinSec = null;
+      state.zoomMaxSec = null;
+      state.hoverSec = null;
       els.importBanner.classList.remove('visible');
       els.tabCountBadge.textContent = '(0)';
       updateConnectionUI();
@@ -3802,9 +4012,6 @@ if __name__ == "__main__":
       els.dashCutoffToggle.checked = settings.cutoffEnabled;
       els.dashBridgeUrl.value = settings.bridgeUrl;
 
-      const coolingLabels = { active: 'Active Cooler', passive: 'Passive Heatsink', bare: 'Bare Board' };
-      els.sideCoolingVal.textContent = coolingLabels[settings.simCooling] || 'Active Cooler';
-
       document.querySelectorAll('#durationPills .pill-opt').forEach((btn) => {
         btn.classList.toggle('active', Number(btn.dataset.min) === settings.durationMin);
       });
@@ -3831,6 +4038,7 @@ if __name__ == "__main__":
       els.setDarkTheme.checked = settings.theme === 'dark';
 
       els.kpiSampleRate.textContent = `${settings.sampleIntervalSec}s`;
+      updateConnectionUI();
       applyTheme();
     }
 
@@ -3967,15 +4175,15 @@ if __name__ == "__main__":
           document.querySelectorAll('#windowSelector .seg-btn').forEach((b) => b.classList.remove('active'));
           btn.classList.add('active');
           state.chartWindowSec = Number(btn.dataset.win);
-          state.zoomStartIdx = null;
-          state.zoomEndIdx = null;
+          state.zoomMinSec = null;
+          state.zoomMaxSec = null;
           drawChart();
         });
       });
 
       els.btnResetZoom.addEventListener('click', () => {
-        state.zoomStartIdx = null;
-        state.zoomEndIdx = null;
+        state.zoomMinSec = null;
+        state.zoomMaxSec = null;
         drawChart();
       });
 
