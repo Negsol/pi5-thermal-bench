@@ -38,3 +38,35 @@ Open the [GitHub Pages link](https://Negsol.github.io/pi5-thermal-bench/) in you
 4. Click **Download `pi5_telemetry.py`** (or copy the one-liner) and run it on your Raspberry Pi 5:
    ```bash
    python3 pi5_telemetry.py
+   ```
+5. Click **Connect** (or the status pill in the top bar) inside the dashboard.
+
+*(Note: When monitoring over LAN from another PC, browser Web Workers stress the PC running the browser—not the Pi 5. To stress the Pi 5 remotely, run `stress-ng --cpu 4 --timeout 2h` via SSH.)*
+
+---
+
+## Raspberry Pi 5 Thermal Reference
+
+| Condition | Temp Range | Behavior |
+| :--- | :--- | :--- |
+| Idle (Active Cooler) | 38–48 °C | 2400 MHz ready |
+| 100% Load (Active Cooler) | 60–74 °C | Sustained 2400 MHz |
+| Soft Throttle | 80.0 °C | Clock steps down |
+| Hard Throttle | 85.0 °C | Aggressive clock cap |
+| Recommended Cutoff | 82.0 °C | Auto-pause stress |
+
+---
+
+## CSV Format
+
+Exported and imported CSV files use the following columns:
+
+```csv
+timestamp_iso,elapsed_sec,temp_c,cpu_pct,freq_mhz,ram_pct,ram_stress_mb,load_target_pct,workers,state,source
+```
+
+---
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
